@@ -1,0 +1,4 @@
+interface:
+  display_name: "בונים פונט"
+  short_description: "סקיל חינמי לתכנון ולציור עצמאי של אותיות עבריות"
+  default_prompt: "השתמש בסקיל $hebrew-type-design כדי לצייר שלושה כיוונים לאותה מילת בדיקה בעברית."

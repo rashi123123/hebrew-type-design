@@ -1,0 +1,22 @@
+name: Public rights report
+description: בעיית זכויות בקובץ שפורסם במאגר
+title: "[Rights] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **הדיווח פומבי.** אין לצרף פרטי לקוחות, חוזים, קובצי פונט, הגהות או ראיות פרטיות.
+        **This issue is public.** Identify the affected material using public information only.
+        For a formal copyright or trademark complaint, use GitHub’s reporting procedure.
+  - type: input
+    id: affected
+    attributes:
+      label: קובץ או גרסה במאגר
+    validations:
+      required: true
+  - type: textarea
+    id: concern
+    attributes:
+      label: תיאור הבעיה בעזרת מידע פומבי
+    validations:
+      required: true

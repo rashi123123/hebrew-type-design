@@ -1,0 +1,36 @@
+# Local environment
+.DS_Store
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+skills-lock.json
+
+# Private projects and exported records
+/private-projects/
+contract.json
+sketch.json
+private-*
+rights.json
+workflow.json
+comparison.json
+review*.json
+handoff*.json
+handoff-*/
+handoff-*.zip
+*.sqlite3*
+proof-*.html
+impact-*.html
+sources-*/
+font.zip
+
+# Font sources and binaries
+*.ufo/
+*.designspace
+*.ttf
+*.otf
+*.woff
+*.woff2
+!/ui-fonts/IBMPlexSansHebrew-Regular.woff2
+!/ui-fonts/IBMPlexSansHebrew-Medium.woff2

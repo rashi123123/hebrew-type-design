@@ -1,0 +1,299 @@
+{
+  "attrs": {
+    "license": "MIT",
+    "local_notices": {
+      "attrs-26.1.0.dist-info/licenses/LICENSE": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f"
+    },
+    "native_macos": {},
+    "version": "26.1.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 67548,
+        "filename": "attrs-26.1.0-py3-none-any.whl",
+        "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+      },
+      "macos-arm64": {
+        "bytes": 67548,
+        "filename": "attrs-26.1.0-py3-none-any.whl",
+        "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+      },
+      "windows-x86_64": {
+        "bytes": 67548,
+        "filename": "attrs-26.1.0-py3-none-any.whl",
+        "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+      }
+    }
+  },
+  "booleanOperations": {
+    "license": "MIT",
+    "local_notices": {
+      "booleanoperations-0.10.0.dist-info/licenses/LICENSE": "a50fbd834f3e0cd324eb06b882d95f528ecfb3961582734d3498265572102c71"
+    },
+    "native_macos": {},
+    "version": "0.10.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 19236,
+        "filename": "booleanoperations-0.10.0-py3-none-any.whl",
+        "sha256": "7d2537ec0c3763214bcfa2981a2a70995eb7bec2f76c9fb9eacac30545ba5808"
+      },
+      "macos-arm64": {
+        "bytes": 19236,
+        "filename": "booleanoperations-0.10.0-py3-none-any.whl",
+        "sha256": "7d2537ec0c3763214bcfa2981a2a70995eb7bec2f76c9fb9eacac30545ba5808"
+      },
+      "windows-x86_64": {
+        "bytes": 19236,
+        "filename": "booleanoperations-0.10.0-py3-none-any.whl",
+        "sha256": "7d2537ec0c3763214bcfa2981a2a70995eb7bec2f76c9fb9eacac30545ba5808"
+      }
+    }
+  },
+  "brotli": {
+    "license": "MIT",
+    "local_notices": {
+      "brotli-1.2.1.dist-info/licenses/LICENSE": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
+    },
+    "native_macos": {
+      "_brotli.cpython-312-darwin.so": "f31bc9791cc119037d6bc4d2328d59070656d49291d62d095866a107aec48500"
+    },
+    "version": "1.2.1",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 1420478,
+        "filename": "brotli-1.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "4b9dd0173ca5e01d1eb307d3c184fe8c09bdc168ede560889b1018d216d38c61"
+      },
+      "macos-arm64": {
+        "bytes": 861663,
+        "filename": "brotli-1.2.1-cp312-cp312-macosx_10_13_universal2.whl",
+        "sha256": "3975fb11f63e212b87a087e4a910187b522c6969a4989ca362d6f85f9dc36acd"
+      },
+      "windows-x86_64": {
+        "bytes": 371081,
+        "filename": "brotli-1.2.1-cp312-cp312-win_amd64.whl",
+        "sha256": "f5342b8256476554b4045db8b7bf4dc4044d0405485f220f0cd80764bc0d7faf"
+      }
+    }
+  },
+  "cffsubr": {
+    "license": "Apache-2.0",
+    "local_notices": {
+      "cffsubr-0.4.0.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "cffsubr-0.4.0.dist-info/licenses/NOTICE": "8d110d943909e13559bb76644f3ca723c0fdeec6bc6fa7caa7a8a075353103d7"
+    },
+    "native_macos": {
+      "cffsubr/tx": "ceed04061c05eed56723a735efeb989c593efd4934bff1b5ad052671ab9ee077"
+    },
+    "version": "0.4.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 1094971,
+        "filename": "cffsubr-0.4.0-py3-none-manylinux_2_28_x86_64.whl",
+        "sha256": "4e1788e503cfd12c00820ba8a61b55090b8380d359d5be538e57f96f477983a5"
+      },
+      "macos-arm64": {
+        "bytes": 732381,
+        "filename": "cffsubr-0.4.0-py3-none-macosx_10_9_universal2.whl",
+        "sha256": "7f325042ff5c32eaac08f72696ffb71c0d394b086244dca72acc98314e6bb5ca"
+      },
+      "windows-x86_64": {
+        "bytes": 966138,
+        "filename": "cffsubr-0.4.0-py3-none-win_amd64.whl",
+        "sha256": "d80dc418b8babacd7c68a7cfca6d67fb2949671c80d95783e8f025c68ff683c6"
+      }
+    }
+  },
+  "fontMath": {
+    "license": "MIT",
+    "local_notices": {
+      "fontmath-0.11.0.dist-info/licenses/License.txt": "c4752b63d4e98c7429ddf7f6525c39f1029171e6fe3964f550d02fba2cc72da0"
+    },
+    "native_macos": {},
+    "version": "0.11.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 32848,
+        "filename": "fontmath-0.11.0-py3-none-any.whl",
+        "sha256": "6d2546e91490758788ff36c3617d3bef576cc7ee0ddf999e4a3099257e62a6a4"
+      },
+      "macos-arm64": {
+        "bytes": 32848,
+        "filename": "fontmath-0.11.0-py3-none-any.whl",
+        "sha256": "6d2546e91490758788ff36c3617d3bef576cc7ee0ddf999e4a3099257e62a6a4"
+      },
+      "windows-x86_64": {
+        "bytes": 32848,
+        "filename": "fontmath-0.11.0-py3-none-any.whl",
+        "sha256": "6d2546e91490758788ff36c3617d3bef576cc7ee0ddf999e4a3099257e62a6a4"
+      }
+    }
+  },
+  "fonttools": {
+    "license": "MIT plus separate external-component notices",
+    "local_notices": {
+      "fonttools-4.69.1.dist-info/licenses/LICENSE": "6787208f83f659ccbc2223b2fde952ffa6f7e8aca62f1a8a2bf5bc51bb1b2383",
+      "fonttools-4.69.1.dist-info/licenses/LICENSE.external": "94a83aaee0729a0f302d34acc4acecbd9d58366f262429075fe557e4a54b2e69"
+    },
+    "native_macos": {
+      "fontTools/cu2qu/cu2qu.cpython-312-darwin.so": "fa281365b054c6f63b9199422d765a79c20722a71d0a8b302114d9bebc91c823",
+      "fontTools/feaLib/lexer.cpython-312-darwin.so": "6df785a661865a580ade467ba781e876a7eb05c3e253932e0406612217a3f1fb",
+      "fontTools/misc/bezierTools.cpython-312-darwin.so": "f7bdd539cdafdfb3b157b667a85b5ff8f8c336cf1d525ecef0523b7d856752e7",
+      "fontTools/pens/momentsPen.cpython-312-darwin.so": "55883da54f072f1602a51a088b9876118e1a9d08688997d01737f7d06ac031d2",
+      "fontTools/qu2cu/qu2cu.cpython-312-darwin.so": "16995df8581d47a9d88e9b76ad07fefa0d3ae374cff460b129b184f9b7c8dfd5",
+      "fontTools/varLib/avar/_mapping.cpython-312-darwin.so": "b9ba7aaadb8a2ab14646f782804a64956a8095e994082c794856b1f68cb8b5e3",
+      "fontTools/varLib/iup.cpython-312-darwin.so": "a10980c6245497ad6ed299ecceeb58b6a6ff3965deb1e2f530e27b5ea8f2e371"
+    },
+    "version": "4.69.1",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 6740113,
+        "filename": "fonttools-4.69.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "b5d90b9fac1989a85661c3e4b2a9d482f98b62b7fdc817178f117a26e7329118"
+      },
+      "macos-arm64": {
+        "bytes": 3755790,
+        "filename": "fonttools-4.69.1-cp312-cp312-macosx_10_13_universal2.whl",
+        "sha256": "42d8b7c35023553e4adeaab89266fbcf47871675bea53111c93c030e733c3160"
+      },
+      "windows-x86_64": {
+        "bytes": 2969315,
+        "filename": "fonttools-4.69.1-cp312-cp312-win_amd64.whl",
+        "sha256": "fc373eed76df520e33cdc37709f0e86c2b519a54faa0e84e7d9f772ce88d063a"
+      }
+    }
+  },
+  "munkres": {
+    "license": "Apache-2.0",
+    "local_notices": {
+      "munkres-3.0.0.dist-info/licenses/LICENSE.md": "aca4dc4b3aa2cb98148d4eccb9362c3f13b61abb4fc00f58e4636549995193e7",
+      "munkres-3.0.0.dist-info/licenses/NOTICE": "7d87bb66a84810f130d628ba085ba64f3d1b3326a485c51ad06207655f90c5d6"
+    },
+    "native_macos": {
+      "munkres/_lapc.cpython-312-darwin.so": "e3c21c0d65c53586608304d8b60286637216becc5020669336fe289e009292a6"
+    },
+    "version": "3.0.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 174380,
+        "filename": "munkres-3.0.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+        "sha256": "d450e1b471678ea2f811869779d15944e08e59185112676072d1a76771c95b61"
+      },
+      "macos-arm64": {
+        "bytes": 144661,
+        "filename": "munkres-3.0.0-cp312-cp312-macosx_10_13_universal2.whl",
+        "sha256": "9071fbc430b23d007d6d8be914c277fb327f02642780a0a118eaa3cbdcb4fcfe"
+      },
+      "windows-x86_64": {
+        "bytes": 136378,
+        "filename": "munkres-3.0.0-cp312-cp312-win_amd64.whl",
+        "sha256": "2040243bb936d0371e2811e158b11566c858e62dafcdf739a8843f188f05a203"
+      }
+    }
+  },
+  "pyclipper": {
+    "license": "MIT (binding)",
+    "local_notices": {
+      "pyclipper-1.4.0.dist-info/licenses/LICENSE": "32ee7398e3123736fd14e9f08287edc2d97ace102ab54d8dc4edc8d31c651fa8"
+    },
+    "native_macos": {
+      "pyclipper/_pyclipper.cpython-312-darwin.so": "f8d68d96ce795eabdb20e5d9dfa54e1139d477b575d6b623a1d0ea92ebcd7ff3"
+    },
+    "version": "1.4.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 978235,
+        "filename": "pyclipper-1.4.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "sha256": "d1f807e2b4760a8e5c6d6b4e8c1d71ef52b7fe1946ff088f4fa41e16a881a5ca"
+      },
+      "macos-arm64": {
+        "bytes": 265676,
+        "filename": "pyclipper-1.4.0-cp312-cp312-macosx_10_13_universal2.whl",
+        "sha256": "222ac96c8b8281b53d695b9c4fedc674f56d6d4320ad23f1bdbd168f4e316140"
+      },
+      "windows-x86_64": {
+        "bytes": 104619,
+        "filename": "pyclipper-1.4.0-cp312-cp312-win_amd64.whl",
+        "sha256": "d1e5498d883b706a4ce636247f0d830c6eb34a25b843a1b78e2c969754ca9037"
+      }
+    }
+  },
+  "ufo2ft": {
+    "license": "MIT",
+    "local_notices": {
+      "ufo2ft-3.11.0.dist-info/licenses/LICENSE": "7c504b6866d4ca327fdf78322fa4123641e6e7a02c39d409e7dc0b7acd161b13"
+    },
+    "native_macos": {},
+    "version": "3.11.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 173635,
+        "filename": "ufo2ft-3.11.0-py3-none-any.whl",
+        "sha256": "2797f4128f29e04e3881593be5da3b99b003748b7c5c3d5321c94f08fc82dd4e"
+      },
+      "macos-arm64": {
+        "bytes": 173635,
+        "filename": "ufo2ft-3.11.0-py3-none-any.whl",
+        "sha256": "2797f4128f29e04e3881593be5da3b99b003748b7c5c3d5321c94f08fc82dd4e"
+      },
+      "windows-x86_64": {
+        "bytes": 173635,
+        "filename": "ufo2ft-3.11.0-py3-none-any.whl",
+        "sha256": "2797f4128f29e04e3881593be5da3b99b003748b7c5c3d5321c94f08fc82dd4e"
+      }
+    }
+  },
+  "ufoLib2": {
+    "license": "Apache-2.0",
+    "local_notices": {
+      "ufolib2-0.19.1.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "native_macos": {},
+    "version": "0.19.1",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 56637,
+        "filename": "ufolib2-0.19.1-py3-none-any.whl",
+        "sha256": "6486ea31d3b6c9ba4b2d9829baabff83920dbec81e73c88af6880f63f9e4ef27"
+      },
+      "macos-arm64": {
+        "bytes": 56637,
+        "filename": "ufolib2-0.19.1-py3-none-any.whl",
+        "sha256": "6486ea31d3b6c9ba4b2d9829baabff83920dbec81e73c88af6880f63f9e4ef27"
+      },
+      "windows-x86_64": {
+        "bytes": 56637,
+        "filename": "ufolib2-0.19.1-py3-none-any.whl",
+        "sha256": "6486ea31d3b6c9ba4b2d9829baabff83920dbec81e73c88af6880f63f9e4ef27"
+      }
+    }
+  },
+  "uharfbuzz": {
+    "license": "Apache-2.0 (binding)",
+    "local_notices": {
+      "uharfbuzz-0.57.0.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "native_macos": {
+      "uharfbuzz/_harfbuzz.abi3.so": "bb5f9abe6f722ff11df22fe9d462fff53dd08c017358ed547c8ea0413f2b7737",
+      "uharfbuzz/_harfbuzz_test.abi3.so": "d65f9e38e1504ef349bd2f0c6f316ea6abfab17792afd4b92fd9dab2c6dd808d"
+    },
+    "version": "0.57.0",
+    "wheels": {
+      "linux-x86_64": {
+        "bytes": 2142055,
+        "filename": "uharfbuzz-0.57.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+        "sha256": "72b5251e81fbde5e398ecd5d618c521be8cfde42f281d569e47ab9c9a5e669fe"
+      },
+      "macos-arm64": {
+        "bytes": 3610563,
+        "filename": "uharfbuzz-0.57.0-cp311-abi3-macosx_10_9_universal2.whl",
+        "sha256": "e3901acbed68995516ba272bb3ff3777adb07d832b328941da7915dd6cd145fd"
+      },
+      "windows-x86_64": {
+        "bytes": 1591678,
+        "filename": "uharfbuzz-0.57.0-cp311-abi3-win_amd64.whl",
+        "sha256": "0448bc4ab92a9c65a8526fa743452c2313314d1d9675d308cf989da99ace8e04"
+      }
+    }
+  }
+}

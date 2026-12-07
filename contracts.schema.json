@@ -1,0 +1,529 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "contract": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "brief": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "use": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 256
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "core-he",
+              "numbers-punctuation",
+              "niqqud",
+              "biblical",
+              "english-basic"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 5
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "controls": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 8
+        },
+        "route": {
+          "enum": [
+            "Quick",
+            "Balanced",
+            "Professional"
+          ]
+        },
+        "weights": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ttf",
+              "otf",
+              "woff2"
+            ]
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "minItems": 0,
+          "maxItems": 24
+        },
+        "tradition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "extra": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "mark_cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "word": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "mark": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1
+              },
+              "bounds": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "word",
+              "mark",
+              "bounds"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "embedding": {
+          "type": "integer"
+        },
+        "license": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "license_url": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "notices": {
+          "type": "string",
+          "maxLength": 16000
+        }
+      },
+      "required": [
+        "prompt",
+        "brief",
+        "use",
+        "family",
+        "sizes",
+        "modules",
+        "words",
+        "controls",
+        "route",
+        "weights"
+      ],
+      "additionalProperties": false
+    },
+    "feedback": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "kind": {
+          "const": "design_feedback"
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "proof": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "direction": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "Regular",
+            "Before",
+            "After"
+          ]
+        },
+        "selection": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "minItems": 0,
+          "maxItems": 128
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "trait": {
+                "enum": [
+                  "spacing",
+                  "width",
+                  "terminal_roundness"
+                ]
+              },
+              "intent": {
+                "enum": [
+                  "increase",
+                  "decrease"
+                ]
+              }
+            },
+            "required": [
+              "trait",
+              "intent"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 12
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "project",
+        "branch",
+        "revision",
+        "proof",
+        "direction",
+        "selection",
+        "changes",
+        "note",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "handoff": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "rights_holder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "rights_basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "name_search": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "recipient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "action": {
+          "enum": [
+            "deliver",
+            "distribute"
+          ]
+        },
+        "permission": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "font_files_authorized": {
+          "type": "boolean",
+          "description": "The operator's explicit answer for the font files, named recipient and requested action."
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "license_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "embedding": {
+          "type": "integer"
+        },
+        "open_issues": {
+          "const": []
+        }
+      },
+      "required": [
+        "build",
+        "manifest",
+        "actor",
+        "role",
+        "date",
+        "rights_holder",
+        "rights_basis",
+        "name_search",
+        "recipient",
+        "action",
+        "permission",
+        "font_files_authorized",
+        "evidence",
+        "license_hash",
+        "embedding",
+        "open_issues"
+      ],
+      "additionalProperties": false
+    },
+    "apply": {
+      "type": "object",
+      "properties": {
+        "proposal": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accept": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "minItems": 1,
+          "maxItems": 1024
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "proposal",
+        "accept",
+        "actor",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "approve": {
+      "type": "object",
+      "properties": {
+        "proof": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "proof",
+        "actor",
+        "evidence",
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "rule_version": {
+          "type": "integer"
+        },
+        "severity": {
+          "enum": [
+            "block",
+            "warning",
+            "recommendation",
+            "info"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "technical",
+            "optical",
+            "scope",
+            "operator_record"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "observation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "remediation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "artifact_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "proof_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "rule_id",
+        "rule_version",
+        "severity",
+        "kind",
+        "scope",
+        "observation",
+        "remediation",
+        "artifact_hash",
+        "proof_ref"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/contract"
+    },
+    {
+      "$ref": "#/$defs/feedback"
+    },
+    {
+      "$ref": "#/$defs/handoff"
+    },
+    {
+      "$ref": "#/$defs/apply"
+    },
+    {
+      "$ref": "#/$defs/approve"
+    },
+    {
+      "$ref": "#/$defs/finding"
+    }
+  ]
+}

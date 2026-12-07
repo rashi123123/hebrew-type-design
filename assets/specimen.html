@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="studio-proof-rights" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>אות במבחן</title>
+<style>@@CSS@@</style>
+</head>
+<body data-model="@@MODEL@@">
+<a class="skip" href="#proof">דילוג להגהה</a>
+<header class="rail">
+  <span class="studio"><i aria-hidden="true"></i> בונים פונט</span>
+  <nav aria-label="ניווט בדף"><a href="#proof">הגהה</a><a href="#feedback">משוב</a></nav>
+</header>
+<main>
+  <header class="mast">
+    <h1>אות במבחן<span aria-hidden="true">.</span></h1>
+    <div class="edition"><span>גרסה <bdi>@@PROOF@@</bdi></span></div>
+  </header>
+  <section id="proof" aria-label="הגהה חיה" tabindex="-1">
+    <div class="tools">
+      <label class="word">מילת בדיקה<input id="word" maxlength="128" value="@@WORD@@"></label>
+      <label class="scale"><span>גודל <output id="px" for="size" dir="ltr"></output></span><input type="range" id="size" min="12" max="144" value="88"></label>
+      <label class="scale" id="weightLabel" hidden><span>משקל <output id="weightValue" for="weight"></output></span><input id="weight" type="range" min="1" max="1000" value="400"></label>
+      @@THEME@@
+      <label class="check"><input type="checkbox" id="bezier" aria-controls="curveTools"><span>בזייה</span></label>
+    </div>
+    <div id="curveTools" hidden>
+      <fieldset class="segments"><legend>אות להגדלה</legend><div id="curveLetters"></div></fieldset>
+      <p class="curve-key"><span>נקודת עוגן</span><span>נקודת בקרה</span></p>
+    </div>
+    <p id="missing" role="status"></p>
+    <div class="viewbar">
+      <h2 id="viewTitle">השוואת כיוונים</h2>
+      @@PAGE@@
+    </div>
+    <section class="cards" aria-labelledby="viewTitle">@@CARDS@@</section>
+  </section>
+  <section class="feedback" id="feedback" aria-labelledby="feedbackTitle">
+    <div class="feedback-intro">
+      <h2 id="feedbackTitle">מה לשנות באותיות?</h2>
+      <p>דף ההגהה מכיל עותק של הגופן ואת מילות הבדיקה. אם ההרשאה היא לצפייה בלבד, שתפו צילום PNG של הטקסט שמותר להציג.</p>
+      <p>בחרו כיוון, סמנו אותיות וכתבו מה תרצו לשנות. כשתדביקו את המשוב בצ׳אט, ההערה תגיע עם האותיות שסימנתם ועם הגרסה שבדקתם. כך קל לחזור בדיוק לאותו ציור בסבב הבא.</p>
+    </div>
+    <div class="feedback-form">
+      @@CHOICE@@
+      <fieldset><legend>אותיות למשוב</legend><div id="letters"></div></fieldset>
+      @@TRAIT@@
+      @@INTENT@@
+      <label class="wide">מה לשמור או לשנות?<textarea id="note" maxlength="600"></textarea></label>
+      <details id="preview" class="wide"><summary>תצוגה מקדימה של המשוב</summary><textarea id="payload" dir="ltr" aria-label="המשוב שיועתק לצ׳אט" readonly></textarea></details>
+      <div class="send wide"><button type="button" id="copy">העתקת משוב לצ׳אט <span aria-hidden="true">↗</span></button><span id="status" role="status"></span></div>
+    </div>
+  </section>
+@@NOTICE@@
+</main>
+<script>@@SCRIPT@@</script>
+</body>
+</html>
