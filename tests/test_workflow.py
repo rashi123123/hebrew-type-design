@@ -166,6 +166,14 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "EXTERNAL_DATA"):
             state.connect(self.root)
 
+    @unittest.skipUnless(os.name == "nt", "Windows security descriptors")
+    def test_new_output_can_be_read_as_private_owner(self):
+        from fontstudio.private_io import read_private, save_output, windows_private
+        project = self.session().root
+        file = Path(save_output(project, "sample.json", b"{}"))
+        self.assertEqual(read_private(file), "{}")
+        windows_private(project / state.DB)
+
     @unittest.skipUnless(os.name == "posix", "POSIX access bits")
     def test_read_only_privacy_regression(self):
         from fontstudio.private_io import read_private

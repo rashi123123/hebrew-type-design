@@ -92,6 +92,7 @@ def start(root, state, legacy_files=None):
         stage = Path(tmp) / DB
         fd = os.open(stage, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
         os.close(fd)
+        windows_private(stage, initialize=True)
         with closing(sqlite3.connect(stage)) as db, db:
             db.executescript(SCHEMA)
             pid = uuid4().hex

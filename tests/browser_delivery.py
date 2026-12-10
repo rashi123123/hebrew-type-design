@@ -6,12 +6,13 @@ from tempfile import TemporaryDirectory
 from fontstudio.build import compile_family
 from fontstudio.drawing import coverage
 from fontstudio.toolcheck import check_file
-from tests.studio_fixture import brief, drawing_set
+from tests.browser_fixture import browser_drawing
+from tests.studio_fixture import brief
 
 
 def controls():
     c = brief(weights=(400, 700))
-    files, _ = compile_family({str(w): drawing_set(c, full=True, w=w) for w in c["weights"]}, c)
+    files, _ = compile_family({str(w): browser_drawing(c, full=True, w=w) for w in c["weights"]}, c)
     raw = files["Font-400.woff2"]
     report = {}
     with TemporaryDirectory() as tmp:

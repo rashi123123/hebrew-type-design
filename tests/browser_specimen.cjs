@@ -6,8 +6,8 @@ const {pathToFileURL} = require("node:url");
 const playwright = require("playwright");
 
 async function open(page, folder, name) {
-  await page.goto(pathToFileURL(path.join(folder, name + ".html")).href);
-  await page.evaluate(() => document.fonts.ready);
+  await page.goto(pathToFileURL(path.join(folder, name + ".html")).href, {waitUntil: "domcontentloaded"});
+  await page.waitForFunction(() => document.fonts.status === "loaded", null, {timeout: 20000});
   if (await page.locator("article .sample").count()) await page.waitForFunction(() =>
     [...document.querySelectorAll("article")].every(a => ["error","loaded"].includes(a.dataset.fontState)));
 }
@@ -17,7 +17,7 @@ async function geometry(page, folder) {
   assert.equal(await page.locator("article:visible").count(), 3);
   const heights = await page.locator(".sample").evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().height));
   assert.deepEqual(heights, Array(3).fill(heights[0]));
-  // Known calibration triangle. Check interior and exterior pixels of the actual
+  // Known calibration outline with a flat terminal. Check interior and exterior pixels of the actual
   // browser-rasterized font, independent of the specimen's SVG geometry.
   const mask = await page.evaluate(() => {
     const cv = document.createElement("canvas");
@@ -185,9 +185,18 @@ async function comparePlates(page) {
   const engine = process.argv[3] || "chromium";
   const browser = await playwright[engine].launch({executablePath: process.env.STUDIO_BROWSER || undefined});
   try {
-    const page = await browser.newPage({offline:true, viewport:{width:1100,height:880}, reducedMotion:"reduce"});
+    const page = await browser.newPage({serviceWorkers:"block", viewport:{width:1100,height:880}, reducedMotion:"reduce"});
     const external = [], errors = [];
-    page.on("request", req => {if (/^https?:/.test(req.url())) external.push(req.url());});
+    // Keep local file and embedded data loads intact. Refuse any external
+    // request before transmission and fail the test if the page attempted one.
+    await page.context().route(/^https?:/i, route => {
+      external.push(route.request().url());
+      return route.abort("internetdisconnected");
+    });
+    await page.context().routeWebSocket(/^wss?:/i, socket => {
+      external.push(socket.url());
+      socket.close();
+    });
     page.on("pageerror", err => errors.push(String(err)));
     await geometry(page, folder);
     await page.setViewportSize({width:1100,height:880});

@@ -33,33 +33,60 @@ def unlinked(path):
 def windows_private(path, initialize=False):
     if os.name != "nt":
         return
+    import base64
     import subprocess
 
-    # Path is data in the environment. Never interpolate it into PowerShell source.
+    # Pass the path as data. EncodedCommand preserves PowerShell quoting across
+    # Windows command-line parsing. Return only stage codes to the caller.
     script = """
-$ErrorActionPreference='Stop'
-$user=[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$sid=[System.Security.Principal.SecurityIdentifier]
-if ($env:TYPE_STUDIO_ACL_NEW -eq "yes") {
- $identity=[System.Security.Principal.WindowsIdentity]::GetCurrent().User
- $new=New-Object System.Security.AccessControl.DirectorySecurity
- $new.SetOwner($identity)
- $new.SetAccessRuleProtection($true,$false)
- $rule=New-Object System.Security.AccessControl.FileSystemAccessRule($identity,"FullControl","ContainerInherit,ObjectInherit","None","Allow")
- $new.AddAccessRule($rule)
- Set-Acl -LiteralPath $env:TYPE_STUDIO_ACL_PATH -AclObject $new
+$ErrorActionPreference = 'Stop'
+$identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$sid = [System.Security.Principal.SecurityIdentifier]
+$path = $env:TYPE_STUDIO_ACL_PATH
+$isDirectory = [System.IO.Directory]::Exists($path)
+if ($env:TYPE_STUDIO_ACL_NEW -eq 'yes') {
+    try {
+        if ($isDirectory) {
+            $new = [System.Security.AccessControl.DirectorySecurity]::new()
+            $inherit = 'ContainerInherit,ObjectInherit'
+        } else {
+            $new = [System.Security.AccessControl.FileSecurity]::new()
+            $inherit = 'None'
+        }
+        $new.SetOwner($identity)
+        $new.SetAccessRuleProtection($true, $false)
+        $rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
+            $identity, 'FullControl', $inherit, 'None', 'Allow')
+        $new.AddAccessRule($rule)
+        if ($isDirectory) {
+            [System.IO.Directory]::SetAccessControl($path, $new)
+        } else {
+            [System.IO.File]::SetAccessControl($path, $new)
+        }
+    } catch { exit 11 }
 }
-$acl=Get-Acl -LiteralPath $env:TYPE_STUDIO_ACL_PATH
-if ($acl.GetOwner($sid).Value -ne $user) {exit 1}
-$rules=$acl.GetAccessRules($true,$true,$sid)
-if (!$rules.Count) {exit 1}
-foreach ($r in $rules) {
- if ($r.AccessControlType -eq 'Allow' -and $r.IdentityReference.Value -notin @($user,'S-1-5-18','S-1-5-32-544')) {exit 1}
-}
+try {
+    $sections = [System.Security.AccessControl.AccessControlSections]'Owner,Access'
+    if ($isDirectory) {
+        $acl = [System.IO.Directory]::GetAccessControl($path, $sections)
+    } else {
+        $acl = [System.IO.File]::GetAccessControl($path, $sections)
+    }
+    if ($acl.psbase.GetOwner($sid).Value -ne $identity.Value) { exit 12 }
+    $rules = $acl.psbase.GetAccessRules($true, $true, $sid)
+    if (!$rules.Count) { exit 13 }
+    foreach ($r in $rules) {
+        if ($r.AccessControlType -eq 'Allow' -and
+            $r.IdentityReference.Value -notin @($identity.Value, 'S-1-5-18', 'S-1-5-32-544')) {
+            exit 14
+        }
+    }
+} catch { exit 15 }
 """
     exe = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    command = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
     result = subprocess.run(
-        [str(exe), "-NoProfile", "-NonInteractive", "-Command", script],
+        [str(exe), "-NoProfile", "-NonInteractive", "-EncodedCommand", command],
         check=False,
         timeout=10,
         capture_output=True,
@@ -69,7 +96,8 @@ foreach ($r in $rules) {
             "TYPE_STUDIO_ACL_NEW": "yes" if initialize else "no",
         },
     )
-    require(result.returncode == 0, "PRIVATE_ACL_REQUIRED")
+    reasons = {11: "INITIALIZE", 12: "OWNER", 13: "EMPTY", 14: "UNEXPECTED_PRINCIPAL", 15: "READ"}
+    require(result.returncode == 0, "PRIVATE_ACL_REQUIRED " + reasons.get(result.returncode, "CHECK"))
 
 
 def private_directory(folder):
@@ -174,6 +202,7 @@ def save_output(root, name, raw):
                 out.write(raw)
                 out.flush()
                 os.fsync(out.fileno())
+            windows_private(staged, initialize=True)
             os.link(staged, dest)
     except FileExistsError:
         require(

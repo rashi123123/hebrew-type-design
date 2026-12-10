@@ -1,5 +1,6 @@
 import importlib.util
 import sqlite3
+import subprocess
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -79,6 +80,18 @@ class CompatibilityGateTests(unittest.TestCase):
                     edges.extend(tuple(sorted((point, points[i-1]))) for i, point in enumerate(points))
                     start = end + 1
                 self.assertEqual(len(edges), len(set(edges)), ch)
+
+    def test_browser_timeout_fails_for_the_original_artifact(self):
+        c = brief()
+        files, _ = compile_family({"400": drawing_set(c, full=True)}, c)
+        raw = files["Font.woff2"]
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "Font.woff2"
+            path.write_bytes(raw)
+            with patch("fontstudio.toolcheck.run_cli", side_effect=subprocess.TimeoutExpired("browser", 120)):
+                row = check_file("webfont", raw, path, c["sizes"], "סדר", words=["סדר"], companion=files["Font.ttf"])
+        self.assertEqual(row["status"], "fail")
+        self.assertEqual(row["artifact_hash"], sha(raw))
 
     def test_delivery_whitespace_pitch_and_deterministic_web_decode(self):
         c = brief(["english-basic"])
