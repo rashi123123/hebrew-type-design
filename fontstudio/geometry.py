@@ -1,6 +1,8 @@
 """Within-project outline observations in font units. Findings are located optical suggestions."""
 
-from math import hypot, sqrt
+from math import atan2, degrees, hypot, sqrt
+
+from fontTools.pens.pointInsidePen import PointInsidePen
 
 from fontTools.misc.bezierTools import segmentSegmentIntersections
 from fontTools.pens.basePen import BasePen
@@ -56,13 +58,56 @@ def cubic_loop(points):
     return [t, u] if 0 < t < u < 1 else None
 
 
+def section_profile(glyph, glyphs, lines, bounds, axis, fraction):
+    """Classify actual nonzero-winding fill between intersections of one scan line."""
+    x0, y0, x1, y1 = bounds
+    if axis == 0:
+        fixed = y0 + fraction * (y1 - y0)
+        probe = [(x0 - 1, fixed), (x1 + 1, fixed)]
+    else:
+        fixed = x0 + fraction * (x1 - x0)
+        probe = [(fixed, y0 - 1), (fixed, y1 + 1)]
+    hits = sorted({round(h.pt[axis], 4) for seg in lines for h in segmentSegmentIntersections(seg, probe)})
+    spans = []
+    for lo, hi in zip(hits, hits[1:]):
+        mid = (hi + lo) * 0.5
+        inside = PointInsidePen(glyphs, (mid, fixed) if axis == 0 else (fixed, mid))
+        glyph.draw(inside)
+        if inside.getResult():
+            if spans and spans[-1][1] == lo:
+                spans[-1][1] = hi
+            else:
+                spans.append([lo, hi])
+    return {"at": round(fixed, 3), "ink": spans,
+            "white": [[a[1], b[0]] for a, b in zip(spans, spans[1:])]}
+
+
+def tangent_breaks(contours):
+    result = []
+    for ci, contour in enumerate(contours):
+        for si, current in enumerate(contour):
+            previous = contour[si - 1]
+            if len(previous) == len(current) == 2:
+                continue
+            start, knot, end = previous[-2], current[0], current[1]
+            vec = [knot[i] - start[i] for i in (0, 1)]
+            nxt = [end[i] - knot[i] for i in (0, 1)]
+            if not any(vec) or not any(nxt):
+                continue
+            angle = abs(degrees(atan2(cross(vec, nxt), sum(a*b for a,b in zip(vec,nxt)))))
+            # Larger discontinuities are often deliberately drawn corners.
+            if 5 < angle < 35:
+                result.append(["inspect-tangent", ci, si, list(knot), round(angle, 1)])
+    return result
+
+
 def observe(g, glyphs, bounds):
     pen = Segments(glyphs)
     g.draw(pen)
     stats = StatisticsPen(glyphs)
     g.draw(stats)
     lines = [seg for contour in pen.contours for seg in contour]
-    issues = []
+    issues = tangent_breaks(pen.contours)
     boxes = []
     for i, seg in enumerate(lines):
         xs, ys = zip(*seg)
@@ -91,7 +136,11 @@ def observe(g, glyphs, bounds):
         [list(hit.pt) for seg in lines for hit in segmentSegmentIntersections(seg, probe)]
         for probe in probes
     ]
+    sections = {name: [section_profile(g, glyphs, lines, bounds, axis, fraction)
+                       for fraction in (0.25, 0.5, 0.75)]
+                for axis, name in enumerate(("horizontal", "vertical"))} if len(lines) <= 384 else {}
     return {
+        "sections": sections,
         "area": round(stats.area, 2),
         "centroid": [stats.meanX, stats.meanY],
         "cross_sections": cuts,
@@ -101,8 +150,6 @@ def observe(g, glyphs, bounds):
 
 def sampled_ink(glyph, glyphs, bounds):
     """Resolve zero signed area on a fine grid; intended only for ambiguous contours."""
-    from fontTools.pens.pointInsidePen import PointInsidePen
-
     x0, y0, x1, y1 = bounds
     for i in range(32):
         for j in range(32):

@@ -23,6 +23,7 @@ def check_stage(project, *allowed):
 
 def clear_delivery(project):
     project.pop("receipt", None)
+    project.pop("compatibility", None)
     project.update(build=None, metadata=None, attestation=None, proposal=None)
     if project["stage"] in (PRIVATE, HANDOFF, READY):
         project["stage"] = "QUALITY_ASSURANCE"
@@ -49,10 +50,19 @@ def next_actions(project):
         return ["scope"]
     if stage == READY and project["attestation"].get("font_files_authorized") is not True:
         return ["review-metadata"]
-    return list(ACTIONS[stage])
+    actions = list(ACTIONS[stage])
+    if stage in (DRAW, REFINE, SELECT, APPROVE, PRIVATE):
+        actions.append("review")
+    if stage in (*PRODUCTION, PRIVATE) and project["masters"]:
+        actions.append("repair")
+        if project.get("last_repair") and project["proposal"]:
+            actions.append("reject-repair")
+    if stage == PRIVATE:
+        actions.extend(("present", "check-tools"))
+    return actions
 
 
-def review_interaction(stage):
+def review_interaction(stage, directions=None):
     if stage == HANDOFF:
         return {
             "kind": "font_file_permission",
@@ -64,7 +74,7 @@ def review_interaction(stage):
         return {
             "kind": "direction_choice",
             "question": "איזה כיוון נמשיך לעדן?",
-            "options": ["A", "B", "C"],
+            "options": sorted(directions) if directions else ["A", "B", "C"],
             "allow_free_text": True,
         }
     if stage == APPROVE:

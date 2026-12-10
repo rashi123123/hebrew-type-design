@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "split": "These original lines are reserved for post-selection measurement and reader prompts. Candidate generation receives only the contract words.",
+  "book": [
+    "אור קטן נח על מדף הספרים. בחצר שכן עץ צעיר ולידו ספסל.",
+    "בשמש רכה יצאנו בשביל אל המעיין. קצה הגשר כבר נראה בין הענפים.",
+    "כשעלה השחר, שירה סגרה את הספר והביטה בשמים."
+  ],
+  "sign": ["כבוד", "הברכה", "בדבר", "רב הוד"],
+  "pointed": ["בַד", "דִבְרִי", "בָרָק", "דַבְרִי"]
+}

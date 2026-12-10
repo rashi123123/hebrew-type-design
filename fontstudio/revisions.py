@@ -37,6 +37,7 @@ def branch(db, project, context, payload):
         parents = [payload["from"]]
     clear_delivery(project)
     project.pop("last_feedback", None)
+    project.pop("last_repair", None)
     if project["stage"] in (SELECT, APPROVE):
         project["stage"] = DRAW if project["stage"] == SELECT else REFINE
     project["proof"] = None
@@ -68,7 +69,7 @@ def merge_proposal(db, project, context, payload):
     ), []
 
 
-def store_proposal(db, project, context, reason, weight, old, drawing, parents):
+def store_proposal(db, project, context, reason, weight, old, drawing, parents, *, repair_record=None, binaries=None):
     design_contract = project["contract"]
     materialize(drawing, design_contract["family"])
     affected = differences(old, drawing)
@@ -88,9 +89,12 @@ def store_proposal(db, project, context, reason, weight, old, drawing, parents):
         from .proof import render
 
         _, comparison, _ = render(
-            context, design_contract, {"Before": old, "After": drawing}, partial=True
+            context, design_contract, {"Before": old, "After": drawing}, partial=True, binaries=binaries
         )
         proposal["html"] = object_put(db, comparison)
+    if repair_record is not None:
+        require("html" in proposal, "REPAIR_PROOF_REQUIRED")
+        proposal["repair"] = repair_record
     project["proposal"] = object_put(db, encode(proposal))
     return {
         "proposal": project["proposal"],
@@ -102,7 +106,7 @@ def store_proposal(db, project, context, reason, weight, old, drawing, parents):
 def apply(db, project, context, payload):
     design_contract = project["contract"]
     check_stage(project, *PRODUCTION, PRIVATE)
-    exact(payload, ("proposal", "accept", "actor", "evidence"))
+    exact(payload, ("proposal", "accept", "actor", "evidence"), ("reviewed_proof",))
     require(payload["proposal"] == project["proposal"] and project["proposal"], "STALE_PROPOSAL")
     short(payload["actor"])
     short(payload["evidence"])
@@ -115,6 +119,16 @@ def apply(db, project, context, payload):
         "IMPACT_NOT_APPROVED",
     )
     old = project["masters"].get(weight, {"glyphs": {}, "reason": "New master"})
+    if "repair" in proposal:
+        from .intake import decision_evidence
+        decision_evidence(payload["evidence"], "decision")
+        record = proposal["repair"]
+        require(payload.get("reviewed_proof") == proposal["html"], "REPAIR_PROOF_APPROVAL_REQUIRED")
+        require(set(requested) == affected and len(requested) == len(affected), "REPAIR_NEEDS_EXACT_SCOPE")
+        require(record["branch"] == context["branch"] and record["source"] == sha(encode(old)) and
+                parent_revisions(db, context["head"]) == [record["source_revision"]], "STALE_REPAIR_SOURCE")
+    else:
+        require("reviewed_proof" not in payload, "INVALID_FIELDS")
     drawing = (
         proposal["drawing"]
         if set(requested) == affected

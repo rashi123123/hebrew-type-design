@@ -22,7 +22,9 @@
         "filename": "attrs-26.1.0-py3-none-any.whl",
         "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
       }
-    }
+    },
+    "author": "Hynek Schlawack",
+    "source": "https://github.com/python-attrs/attrs"
   },
   "booleanOperations": {
     "license": "MIT",
@@ -47,7 +49,9 @@
         "filename": "booleanoperations-0.10.0-py3-none-any.whl",
         "sha256": "7d2537ec0c3763214bcfa2981a2a70995eb7bec2f76c9fb9eacac30545ba5808"
       }
-    }
+    },
+    "author": "Frederik Berlaen",
+    "source": "https://github.com/typemytype/booleanOperations"
   },
   "brotli": {
     "license": "MIT",
@@ -74,7 +78,9 @@
         "filename": "brotli-1.2.1-cp312-cp312-win_amd64.whl",
         "sha256": "f5342b8256476554b4045db8b7bf4dc4044d0405485f220f0cd80764bc0d7faf"
       }
-    }
+    },
+    "author": "The Brotli Authors",
+    "source": "https://github.com/google/brotli"
   },
   "cffsubr": {
     "license": "Apache-2.0",
@@ -102,7 +108,9 @@
         "filename": "cffsubr-0.4.0-py3-none-win_amd64.whl",
         "sha256": "d80dc418b8babacd7c68a7cfca6d67fb2949671c80d95783e8f025c68ff683c6"
       }
-    }
+    },
+    "author": "Cosimo Lupo",
+    "source": "https://github.com/adobe-type-tools/cffsubr"
   },
   "fontMath": {
     "license": "MIT",
@@ -127,7 +135,9 @@
         "filename": "fontmath-0.11.0-py3-none-any.whl",
         "sha256": "6d2546e91490758788ff36c3617d3bef576cc7ee0ddf999e4a3099257e62a6a4"
       }
-    }
+    },
+    "author": "Tal Leming",
+    "source": "https://github.com/robotools/fontMath"
   },
   "fonttools": {
     "license": "MIT plus separate external-component notices",
@@ -161,7 +171,9 @@
         "filename": "fonttools-4.69.1-cp312-cp312-win_amd64.whl",
         "sha256": "fc373eed76df520e33cdc37709f0e86c2b519a54faa0e84e7d9f772ce88d063a"
       }
-    }
+    },
+    "author": "Just van Rossum",
+    "source": "https://github.com/fonttools/fonttools"
   },
   "munkres": {
     "license": "Apache-2.0",
@@ -189,7 +201,9 @@
         "filename": "munkres-3.0.0-cp312-cp312-win_amd64.whl",
         "sha256": "2040243bb936d0371e2811e158b11566c858e62dafcdf739a8843f188f05a203"
       }
-    }
+    },
+    "author": "Eishit Nigam",
+    "source": "https://github.com/iameishit/Paldita-munkres"
   },
   "pyclipper": {
     "license": "MIT (binding)",
@@ -216,7 +230,9 @@
         "filename": "pyclipper-1.4.0-cp312-cp312-win_amd64.whl",
         "sha256": "d1e5498d883b706a4ce636247f0d830c6eb34a25b843a1b78e2c969754ca9037"
       }
-    }
+    },
+    "author": "Angus Johnson, Maxime Chalton, Lukas Treyer, Gregor Ratajc",
+    "source": "https://github.com/fonttools/pyclipper"
   },
   "ufo2ft": {
     "license": "MIT",
@@ -241,7 +257,9 @@
         "filename": "ufo2ft-3.11.0-py3-none-any.whl",
         "sha256": "2797f4128f29e04e3881593be5da3b99b003748b7c5c3d5321c94f08fc82dd4e"
       }
-    }
+    },
+    "author": "James Godfrey-Kittle",
+    "source": "https://github.com/googlefonts/ufo2ft"
   },
   "ufoLib2": {
     "license": "Apache-2.0",
@@ -266,7 +284,9 @@
         "filename": "ufolib2-0.19.1-py3-none-any.whl",
         "sha256": "6486ea31d3b6c9ba4b2d9829baabff83920dbec81e73c88af6880f63f9e4ef27"
       }
-    }
+    },
+    "author": "Adrien Tétar",
+    "source": "https://github.com/fonttools/ufoLib2"
   },
   "uharfbuzz": {
     "license": "Apache-2.0 (binding)",
@@ -294,6 +314,8 @@
         "filename": "uharfbuzz-0.57.0-cp311-abi3-win_amd64.whl",
         "sha256": "0448bc4ab92a9c65a8526fa743452c2313314d1d9675d308cf989da99ace8e04"
       }
-    }
+    },
+    "author": "Adrien Tétar",
+    "source": "https://github.com/trufont/uharfbuzz"
   }
 }

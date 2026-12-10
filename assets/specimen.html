@@ -19,18 +19,34 @@
     <h1>אות במבחן<span aria-hidden="true">.</span></h1>
     <div class="edition"><span>גרסה <bdi>@@PROOF@@</bdi></span></div>
   </header>
+  @@PURPOSE@@
   <section id="proof" aria-label="הגהה חיה" tabindex="-1">
     <div class="tools">
-      <label class="word">מילת בדיקה<input id="word" maxlength="128" value="@@WORD@@"></label>
-      <label class="scale"><span>גודל <output id="px" for="size" dir="ltr"></output></span><input type="range" id="size" min="12" max="144" value="88"></label>
+      <label class="word">טקסט להגהה<textarea id="word" dir="auto" maxlength="128" rows="1">@@WORD@@</textarea></label>
+      <label class="scale"><span>גודל <output id="px" for="size" dir="ltr"></output></span><input type="range" id="size" min="8" max="256" value="88"></label>
       <label class="scale" id="weightLabel" hidden><span>משקל <output id="weightValue" for="weight"></output></span><input id="weight" type="range" min="1" max="1000" value="400"></label>
       @@THEME@@
       <label class="check"><input type="checkbox" id="bezier" aria-controls="curveTools"><span>בזייה</span></label>
     </div>
+    <details id="reviewTools" class="review-tools">
+      <summary>כלי מדידה וקריאה</summary>
+      <div>
+        <label>דוגמה לקריאה<select id="reading"></select></label>
+        <label class="check"><input type="checkbox" id="kern" checked><span>קרנינג</span></label>
+        <label class="check"><input type="checkbox" id="guides"><span>קווי מדידה</span></label>
+        <label id="layoutLabel" class="check" hidden><input type="checkbox" id="layout"><span>מיקום גליפים וניקוד</span></label>
+        <label id="caseLabel" hidden>מקרה למדידה<select id="layoutCase"></select></label>
+        <label id="parameterLabel" class="check" hidden><input type="checkbox" id="parameters"><span>פרמטרים בציור</span></label>
+      </div>
+    </details>
     <div id="curveTools" hidden>
       <fieldset class="segments"><legend>אות להגדלה</legend><div id="curveLetters"></div></fieldset>
       <p class="curve-key"><span>נקודת עוגן</span><span>נקודת בקרה</span></p>
     </div>
+    <details class="review-tools" id="receiptTools"><summary>נתוני התצוגה</summary>
+      <button type="button" id="capture">תיעוד פיקסלים של השורה</button><p id="receiptStatus" role="status"></p>
+      <canvas id="witness" hidden></canvas><textarea id="receipt" dir="ltr" readonly aria-label="נתוני הרסטר" hidden></textarea>
+    </details>
     <p id="missing" role="status"></p>
     <div class="viewbar">
       <h2 id="viewTitle">השוואת כיוונים</h2>

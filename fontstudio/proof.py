@@ -7,13 +7,17 @@ import re
 from hashlib import sha256
 from html import escape
 
+import uharfbuzz as hb
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from ufo2ft import compileTTF
 
 from .checks import encode, require, sha
-from .drawing import materialize
-from .font_binary import OPTIONS, binary
+from .drawing import PROOF_CONTROLS, glyph_name, materialize
+from .font_binary import OPTIONS, binary, normal_font
+from .qa_layout import word_layout
 from .quality import qa
 from .runtime import ASSET_DIRECTORY, SKILL_DIRECTORY
 from .ui_font import interface_directory, verified_files
@@ -69,20 +73,26 @@ def _interface_copy(archived):
     """Add missing display assets or notices to compatible proofs without editing the archive."""
     css = (ASSET_DIRECTORY / "specimen.css").read_bytes()
     script = (ASSET_DIRECTORY / "specimen.js").read_bytes()
-    old_css = css not in archived and re.search(rb"(:root \{.*?)(?=@font-face\{font-family:f)", archived, re.S)
-    if old_css and sha(old_css[1]) == "2892a85d28493a81417149ca6132f50ddd0242fb78bb4b0358c2a2ddb7a956fe":
-        archived = archived.replace(old_css[1], css, 1)
-    style_start = b"<style>" + css
-    script_start = b"</main>\n<script>" + script
-    if (
-        script_start not in archived
-        or css not in archived
-        or b'<details id="studio-mit">' in archived
-    ):
+    # Older pages keep their original markup, script and CSP digest. Add missing
+    # notices only to a known studio template, without installing new controls.
+    css_match = re.search(rb"(:root \{.*?)(?=@font-face\{font-family:f)", archived, re.S)
+    js_match = re.search(rb"</main>\n<script>(.*?)</script>", archived, re.S)
+    known_css = {sha(css), "65efa4dc3f36820b3bfbf23810b1885d49cc37e2bf3add2d33678d5bef58dfc8", "b94e6ed4e07b6cbcf5ba573cd1e53a21581e0008f7c18a3077a8e1930d46677d",
+                 "2892a85d28493a81417149ca6132f50ddd0242fb78bb4b0358c2a2ddb7a956fe"}
+    known_js = {sha(script), "ee23864fe8165a09e5d5dc94443c75db9f7bab3dab68f489dd8cd479c92a4aa0", "9047320862f88f73c58b2671560f18cb71e61c9ede9f84e298e4d1590022e9d8"}
+    if not css_match or not js_match or sha(css_match[1]) not in known_css or sha(js_match[1]) not in known_js:
+        return archived
+    archived_css = css_match[1]
+    if sha(archived_css) == "2892a85d28493a81417149ca6132f50ddd0242fb78bb4b0358c2a2ddb7a956fe":
+        archived = archived.replace(archived_css, css, 1)
+        archived_css = css
+    style_start = b"<style>" + archived_css
+    script_start = b"</main>\n<script>" + js_match[1]
+    if b'<details id="studio-mit">' in archived:
         return archived
     if style_start in archived:
         styles, notice = interface_font()
-        page = archived.replace(style_start, b"<style>" + styles.encode() + css, 1)
+        page = archived.replace(style_start, b"<style>" + styles.encode() + archived_css, 1)
         page = page.replace(script_start, notice.encode() + b"\n" + script_start, 1)
     else:
         footer_end = b"</footer>\n" + script_start
@@ -153,21 +163,106 @@ def bezier_geometry(font, weights):
             if not coords:
                 continue
             topology = [int(flag & 1) for flag in flags]
-            row = glyphs.setdefault(chr(code), {"ends": list(ends), "on": topology, "xy": []})
+            row = glyphs.setdefault(chr(code), {"ends": list(ends), "on": topology, "xy": [], "advance": []})
             require(
                 row["ends"] == list(ends) and row["on"] == topology, "INCOMPATIBLE_PROOF_GEOMETRY"
             )
+            row["advance"].append(instance["hmtx"][name][0])
             row["xy"].append([round(v, 3) for pair in coords for v in pair])
-    return {"weights": weights, "glyphs": glyphs}
+    return {"weights": weights, "glyphs": glyphs, "ascent": font["hhea"].ascent,
+            "descent": font["hhea"].descent, "upm": font["head"].unitsPerEm}
 
 
-def render(context, c, drawings, production=False, binaries=None, partial=False):
+def _glyph_path(glyphs, name):
+    pen = SVGPathPen(glyphs)
+    glyphs[name].draw(pen)
+    return pen.getCommands()
+
+
+def parameter_studies(drawing, contract):
+    """Re-evaluate bounded design coordinates on copies of the actual control drawings."""
+    tokens = drawing.get("tokens", {})
+    controls = [ch for ch in contract["controls"] if ch in drawing["glyphs"]]
+    studies = {}
+    sources = [(k, s) for k, s in sorted(tokens.items()) if "value" in s and s["min"] != s["max"]]
+    for key, spec in sources[:8]:
+        variants = []
+        for value in sorted({spec["min"], spec["value"], spec["max"]}):
+            variant = {**drawing, "tokens": {**tokens, key: {**spec, "value": value}}}
+            try:
+                ufo = materialize(variant, contract["family"])
+            except ValueError:
+                # Derived coordinates and dependent advances must stay in their own bounds.
+                continue
+            glyphs = {}
+            for ch in controls:
+                name = glyph_name(ch)
+                bounds = BoundsPen(ufo)
+                ufo[name].draw(bounds)
+                glyphs[ch] = [_glyph_path(ufo, name), ufo[name].width, bounds.bounds]
+            variants.append({"value": value, "glyphs": glyphs})
+        if len({encode(v["glyphs"]) for v in variants}) > 1:
+            studies[key] = {"default": spec["value"], "variants": variants}
+        if len(studies) == 4:
+            break
+    return studies
+
+
+def layout_studies(font, raw, report, proof_words, locations):
+    """Keep a bounded selection of actual shaped outlines at the report's location."""
+    layouts = report.get("layouts", {})
+    marked = [w for w in layouts if any(g["mark"] for g in layouts[w]["glyphs"])]
+    # Lead with actual conflicts, including explicit mark cases beyond the first proof words.
+    conflicts = [w for w in marked if layouts[w]["overlaps"]]
+    cases = list(dict.fromkeys([*conflicts[:4], *marked[:4], *proof_words[:4]]))
+    supported = {chr(cp) for cp in font.getBestCmap()} | PROOF_CONTROLS
+    cases = [w for w in cases if w in layouts and layouts[w].get("glyphs") and set(w) <= supported]
+    hbfont = hb.Font(hb.Face(normal_font(raw)))
+    states = {}
+    for weight in locations:
+        instance = font
+        if "fvar" in font:
+            hbfont.set_variations({"wght": weight})
+            instance = instantiateVariableFont(font, {"wght": weight})
+        rows = {}
+        for word in cases:
+            on = word_layout(instance, hbfont, word)
+            off = word_layout(instance, hbfont, word, features={"kern":False})
+            for state in (on, off):
+                state.pop("rows", None)
+                state["kerning_delta_fu"] = on["advance"] - off["advance"]
+                neighbors = [(i,g["box"]) for i,g in enumerate(state["glyphs"]) if not g["mark"]]
+                state["visual_gaps"] = [{"indices":[i,j], "gap_fu":b[0]-a[2]}
+                                        for (i,a),(j,b) in zip(neighbors,neighbors[1:]) if a and b]
+            rows[word] = {"on":on, "off":off}
+        glyphs = instance.getGlyphSet()
+        names = {g["name"] for row in rows.values() for run in row.values() for g in run["glyphs"]}
+        states[str(weight)] = {"cases":rows, "paths":{n:_glyph_path(glyphs,n) for n in sorted(names)}}
+    return {"cases":dict.fromkeys(cases, True), "states":states, "weight":font["OS/2"].usWeightClass,
+            "local_bidi_available":any(r["engine"].startswith("icu-") for r in layouts.values()),
+            "characters": {name: chr(cp) for cp, name in font.getBestCmap().items()},
+            "unmeasured":{w:r["engine"] for w,r in layouts.items() if r["engine"] == "browser-required"}}
+
+
+def diagnostic_proof(context, project, drawing=None):
+    """Read-only view, including unfinished or blocked input. Never records a review target."""
+    drawings = {"Diagnostic": drawing} if drawing is not None else (
+        {"Regular": project["masters"]["400"]} if "400" in project.get("masters",{}) else project.get("directions",{}))
+    require(drawings, "NEED_DIAGNOSTIC_DRAWING")
+    return render(context, project["contract"], drawings, diagnostic=True)
+
+
+def render(context, c, drawings, production=False, binaries=None, partial=False, diagnostic=False):
     assets, cards, styles, choices = {}, [], [], []
+    require(drawings and all(re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,30}", k) for k in drawings),
+            "INVALID_PROOF_ID")
     chars = c["controls"] + " "
-    words = [w for w in c["words"] if set(w) <= set(chars)] if not production else c["words"]
-    if partial:
+    words = [w for w in c["words"] if set(w) <= set(chars) | PROOF_CONTROLS] if not production else c["words"]
+    if partial or diagnostic:
         shared = set.intersection(*(set(d["glyphs"]) for d in drawings.values()))
-        words = [w for w in c["words"] if set(w) <= shared]
+        words = [w for w in c["words"] if set(w) <= shared | PROOF_CONTROLS]
+        if diagnostic and not words:
+            words = ["".join(ch for ch in c["controls"] if ch in shared)]
         require(words, "NEED_CONTROL_WORD")
     for key, drawing in drawings.items():
         raw = (
@@ -176,22 +271,28 @@ def render(context, c, drawings, production=False, binaries=None, partial=False)
             else binary(compileTTF(materialize(drawing, c["family"], meta=c), **OPTIONS))
         )
         font = TTFont(io.BytesIO(raw))
-        check = qa(
-            raw,
-            c,
-            [k for k in drawing["glyphs"] if len(k) == 1]
-            if partial
-            else (None if production else chars),
-            words,
-        )
-        require(not any(f["severity"] == "block" for f in check["findings"]), "QA_BLOCKED_PROOF")
+        scope = ([k for k in drawing["glyphs"] if len(k) == 1] if partial else
+                 (None if production or diagnostic else chars))
+        check = qa(raw, c, scope, words)
+        require(diagnostic or not any(f["severity"] == "block" for f in check["findings"]), "QA_BLOCKED_PROOF")
         assets[key] = {
             "hash": sha(raw),
             "chars": "".join(map(chr, sorted(font.getBestCmap()))),
-            "reason": drawing["reason"],
+            "reason": drawing["reason"], "format":font.flavor or ("otf" if "CFF " in font else "ttf"),
+            "blocks":[f for f in check["findings"] if f["severity"] == "block"] if diagnostic else [],
+            "weight":font["OS/2"].usWeightClass,
         }
         variable = "fvar" in font
-        assets[key]["bezier"] = bezier_geometry(font, sorted(c["weights"]) if variable else [400])
+        locations = sorted(set(c["weights"] + c.get("instances", []) +
+                           [(a+b)//2 for a,b in zip(c["weights"], c["weights"][1:])])) if variable else [assets[key]["weight"]]
+        assets[key]["bezier"] = bezier_geometry(font, locations) if "glyf" in font else {
+            "weights":locations, "glyphs":{}, "upm":font["head"].unitsPerEm}
+        # Bound serialized proof size. Other positions remain available in the live font.
+        measured = locations if len(locations) <= 9 else sorted(
+            {400, *(locations[round(i*(len(locations)-1)/7)] for i in range(8))})
+        assets[key]["layout"] = layout_studies(font, raw, check, words, measured)
+        if not production and not partial:
+            assets[key]["parameters"] = parameter_studies(drawing, c)
         if variable:
             assets[key]["weights"] = [a.minValue for a in font["fvar"].axes] + [
                 a.maxValue for a in font["fvar"].axes
@@ -199,7 +300,7 @@ def render(context, c, drawings, production=False, binaries=None, partial=False)
         styles.append(
             "@font-face{font-family:f"
             + key
-            + (";font-weight:1 1000" if variable else "")
+            + (";font-weight:1 1000" if variable else ";font-weight:" + str(assets[key]["weight"]))
             + ";src:url(data:application/octet-stream;"
             + "base64,"
             + b64(raw)
@@ -219,7 +320,9 @@ def render(context, c, drawings, production=False, binaries=None, partial=False)
         cards.append(
             f"<article><h3>{escape(title)}</h3>"
             f'<div class="sample f{key}" data-dir="{key}"></div>'
-            '<div class="curve-panel" hidden></div>'
+            '<p class="font-status" role="status"></p>'
+            '<div class="curve-panel" hidden></div><div class="layout-panel" hidden></div>'
+            '<div class="parameter-panel" hidden></div>'
             f'<div class="target f{key}" aria-label="מילות ההגהה בגדלי היעד"></div>'
             f'<div class="notes"><p>{escape(drawing["reason"])}</p>{notes}</div>'
             f'<details><summary>גיליון אותיות וסימנים</summary><div class="atlas f{key}"></div></details></article>'
@@ -232,7 +335,7 @@ def render(context, c, drawings, production=False, binaries=None, partial=False)
         "assets": assets,
         "words": words,
         "sizes": c["sizes"],
-        "partial": partial or not production,
+        "partial": partial or not production, "purpose":"diagnostic" if diagnostic else "review",
         "v": 1,
     }
     template = (ASSET_DIRECTORY / "specimen.html").read_text(encoding="utf-8")
@@ -250,6 +353,9 @@ def render(context, c, drawings, production=False, binaries=None, partial=False)
                 ("spacing", "ריווח"),
                 ("width", "רוחב"),
                 ("terminal_roundness", "עיגול קצה"),
+                ("stroke", "עובי קו"), ("contrast", "ניגוד עוביים"), ("counter", "חלל פנימי"),
+                ("overshoot", "חריגה אופטית"), ("kerning", "קרנינג"),
+                ("mark_clearance", "מרווח בין סימנים"), ("distinction", "הבדלה בין אותיות"),
             ],
             "",
         ),
@@ -283,6 +389,7 @@ def render(context, c, drawings, production=False, binaries=None, partial=False)
         "CARDS": "".join(cards),
         "PROOF": proof[:12],
         "WORD": escape(words[0], quote=True),
+        "PURPOSE": '<p id="diagnosticNotice">טיוטה לאבחון · ההגהה נועדה לבדיקה מקומית בלבד.</p>' if diagnostic else "",
     }
     page = re.sub(r"@@([A-Z]+)@@", lambda m: values[m[1]], template)
     return proof, page.encode(), model

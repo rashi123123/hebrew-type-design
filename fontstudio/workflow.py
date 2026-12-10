@@ -4,7 +4,7 @@ import json
 from copy import deepcopy
 from datetime import datetime, timezone
 
-from .checks import encode, require, sha
+from .checks import encode, require
 from .drawing import (
     DIRECTIONS,
     ROUTES,
@@ -14,6 +14,8 @@ from .drawing import (
     materialize,
     short,
 )
+from . import review
+from .directions import compare_controls
 from .handoff import RELEASE_COMMANDS
 from .intake import decision_evidence
 from .revisions import REVISION_COMMANDS, differences
@@ -27,6 +29,7 @@ from .stages import (
     check_stage,
     clear_delivery,
 )
+from .toolcheck import check_build
 from .state import object_get, object_put, token
 
 
@@ -36,6 +39,7 @@ def initial(brief):
         "stage": DRAW,
         "directions": {},
         "rounds": {},
+        "reviews": [],
         "chosen": None,
         "proof": None,
         "decisions": [],
@@ -51,7 +55,7 @@ def initial(brief):
 def reset_design(project, new_contract):
     # Revision history keeps the old design and any handoff receipt.
     project.update(initial(new_contract))
-    for key in ("receipt", "last_feedback", "refined"):
+    for key in ("receipt", "last_feedback", "last_repair", "refined", "required_rounds", "compatibility"):
         project.pop(key, None)
 
 
@@ -96,6 +100,10 @@ def check_control(drawing, design_contract):
     materialize(drawing, design_contract["family"])
 
 
+def direction_keys(contract):
+    return DIRECTIONS[:contract.get("quick_directions", 3)]
+
+
 def present(db, project, context, payload):
     from .proof import render
 
@@ -103,25 +111,24 @@ def present(db, project, context, payload):
     phase = project["stage"]
     check_stage(project, DRAW, REFINE, *PRODUCTION, PRIVATE)
     design_contract = project["contract"]
+    comparison = {}
     if phase == DRAW:
-        require(
-            set(project["directions"]) == set(DIRECTIONS)
-            and all(len(project["rounds"][k]) >= 2 for k in DIRECTIONS),
-            "THREE_REVISED_DIRECTIONS_REQUIRED",
-        )
+        keys = direction_keys(design_contract)
+        rounds = 1 if len(keys) < 3 else 2
+        require(set(project["directions"]) == set(keys)
+                and all(len(project["rounds"][k]) >= rounds for k in keys),
+                "THREE_REVISED_DIRECTIONS_REQUIRED" if len(keys) == 3 else "QUICK_DIRECTIONS_REQUIRED")
+        require(all(len(project["rounds"][k]) >= n for k, n in project.get("required_rounds", {}).items()),
+                "REQUESTED_REVISIONS_REQUIRED")
         drawings = project["directions"]
-        # Distinct drawings are necessary. Structural merit is an explicit human review.
-        signatures = {
-            sha(encode(control_ink(drawing, design_contract, normalize=True)))
-            for drawing in drawings.values()
-        }
-        require(
-            len(signatures) == 3 and len({drawing["reason"] for drawing in drawings.values()}) == 3,
-            "INDISTINCT_DIRECTIONS",
-        )
+        require(len({drawing["reason"] for drawing in drawings.values()}) == len(keys),
+                "INDISTINCT_DIRECTIONS")
+        comparison = compare_controls(drawings, design_contract) if len(keys) > 1 else {}
+        review.sketch_reviews(project, context["branch"], keys)
         project["stage"] = SELECT
     elif phase == REFINE:
         require(project.get("refined"), "REFINEMENT_REQUIRED")
+        review.sketch_reviews(project, context["branch"], [project["chosen"]], refining=True)
         drawings = {project["chosen"]: project["directions"][project["chosen"]]}
         project["stage"] = APPROVE
     else:
@@ -147,7 +154,11 @@ def present(db, project, context, payload):
         "html": object_put(db, page),
         "directions": {k: v["chars"] for k, v in model["assets"].items()},
     }
-    return {"proof": proof_id}, []
+    if phase == PRIVATE:
+        project["proof"]["build"] = project["build"]
+    if comparison:
+        project["proof"]["comparison"] = comparison
+    return {"proof": proof_id, "direction_options": list(drawings) if phase == DRAW else []}, []
 
 
 def sketch(db, project, context, payload):
@@ -156,7 +167,7 @@ def sketch(db, project, context, payload):
     check_stage(project, DRAW, REFINE)
     direction, drawing = payload["direction"], payload["drawing"]
     require(
-        direction in (DIRECTIONS if project["stage"] == DRAW else [project["chosen"]]),
+        direction in (direction_keys(design_contract) if project["stage"] == DRAW else [project["chosen"]]),
         "WRONG_DIRECTION",
     )
     check_control(drawing, design_contract)
@@ -175,6 +186,7 @@ def sketch(db, project, context, payload):
     proof_id, page, _ = render(context, design_contract, {direction: drawing})
     project["rounds"].setdefault(direction, []).append(
         {
+            "branch": context["branch"],
             "drawing": object_put(db, encode(drawing)),
             "proof": proof_id,
             "html": object_put(db, page),
@@ -195,12 +207,14 @@ def choose(db, project, context, payload):
     design_contract = project["contract"]
     check_stage(project, SELECT)
     exact(payload, ("direction", "actor", "evidence", "decision", "proof"), ("keep",))
-    require(payload["direction"] in DIRECTIONS, "WRONG_DIRECTION")
+    require(payload["direction"] in project["directions"], "WRONG_DIRECTION")
     keep = payload.get("keep", [])
     require(
         isinstance(keep, list) and set(keep) <= set(design_contract["controls"]),
         "UNKNOWN_SELECTION",
     )
+    proof_check(project, context, payload)
+    review.require_resolved(project, context["branch"], payload["proof"], payload["direction"])
     decision(project, context, payload, "choose_direction")
     project.update(
         stage=REFINE, chosen=payload["direction"], locked=keep, refined=False, proof=None
@@ -210,12 +224,18 @@ def choose(db, project, context, payload):
 
 def reopen(db, project, context, payload):
     design_contract = project["contract"]
-    exact(payload, ("proof", "mode", "note"), ("unlock",))
+    exact(payload, ("proof", "mode", "note"), ("unlock", "directions"))
     proof_check(project, context, payload)
     short(payload["note"])
-    require(payload["mode"] in ("new-set", "refine"), "INVALID_MODE")
+    require(payload["mode"] in ("new-set", "refine", "revise-directions"), "INVALID_MODE")
+    require("directions" not in payload or payload["mode"] == "revise-directions", "INVALID_FIELDS")
     if payload["mode"] == "new-set":
         reset_design(project, design_contract)
+    elif payload["mode"] == "revise-directions":
+        check_stage(project, SELECT)
+        keys = payload.get("directions")
+        require(isinstance(keys, list) and keys and set(keys) <= project["directions"].keys(), "WRONG_DIRECTION")
+        project.update(stage=DRAW, proof=None, required_rounds={k: len(project["rounds"][k])+1 for k in keys})
     else:
         require(project["chosen"], "CHOOSE_FIRST")
         project.update(
@@ -233,6 +253,8 @@ def approve(db, project, context, payload):
     design_contract = project["contract"]
     check_stage(project, APPROVE)
     exact(payload, ("proof", "actor", "evidence", "decision"))
+    proof_check(project, context, payload)
+    review.require_resolved(project, context["branch"], payload["proof"], project["chosen"])
     decision(project, context, payload, "approve_refinement")
     project.update(
         stage=PRODUCTION[0],
@@ -258,6 +280,7 @@ def feedback(db, project, context, payload):
             "note",
             "request_id",
         ),
+        ("context",),
     )
     proof = proof_check(project, context, payload)
     require(
@@ -289,10 +312,17 @@ def feedback(db, project, context, payload):
     for row in payload["changes"]:
         exact(row, ("trait", "intent"))
         require(
-            row["trait"] in ("spacing", "width", "terminal_roundness")
+            row["trait"] in review.TRAITS
             and row["intent"] in ("increase", "decrease"),
             "INVALID_TRAIT",
         )
+    if "context" in payload:
+        detail = payload["context"]
+        exact(detail, ("text", "size_px", "weight", "kerning"))
+        short(detail["text"], 2000)
+        require(type(detail["size_px"]) in (int, float) and 1 <= detail["size_px"] <= 512
+                and type(detail["weight"]) in (int, float) and 1 <= detail["weight"] <= 1000
+                and type(detail["kerning"]) is bool, "INVALID_FEEDBACK_CONTEXT")
     token(payload["request_id"])
     project["last_feedback"] = payload
     return {}, []
@@ -302,6 +332,8 @@ def route(db, project, context, payload):
     design_contract = project["contract"]
     exact(payload, ("route",))
     require(payload["route"] in ROUTES, "INVALID_ROUTE")
+    if payload["route"] != design_contract["route"]:
+        check_stage(project, DRAW)
     design_contract["route"] = payload["route"]
     return {}, []
 
@@ -329,13 +361,27 @@ def advance(db, project, context, payload):
     return {}, []
 
 
+def propose_repair(db, project, context, payload):
+    from .repair import propose_repair as propose
+    return propose(db, project, context, payload)
+
+
+def reject_repair(db, project, context, payload):
+    from .repair import reject
+    return reject(db, project, context, payload)
+
+
 DESIGN_COMMANDS = {
     "sketch": sketch,
+    "repair": propose_repair,
+    "reject-repair": reject_repair,
     "present": present,
     "choose": choose,
     "reopen": reopen,
     "approve": approve,
     "feedback": feedback,
+    "review": review.record,
+    "check-tools": check_build,
     "route": route,
     "scope": scope,
     "advance": advance,

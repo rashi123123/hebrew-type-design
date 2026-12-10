@@ -1,6 +1,5 @@
 """Typed original drawing records and their editable UFO projection, in design units."""
 
-import math
 import re
 import string
 import unicodedata
@@ -8,16 +7,24 @@ from copy import deepcopy
 
 from .checks import require
 from .intake import original_brief
+from .metrics import apply_family_metrics, check_metrics
+from .parameters import IDENT, finite, resolve_coordinate, token_values
 
 MODULES = {
     "core-he": " " + "".join(map(chr, range(0x5D0, 0x5EB))),
     "numbers-punctuation": string.digits + ".,:()?!-׳״",
     "niqqud": "".join(map(chr, [*range(0x5B0, 0x5BA), 0x5BB, 0x5BC, 0x5C1, 0x5C2, 0x5C7])),
     "biblical": "".join(map(chr, [*range(0x591, 0x5B0), 0x5BA, 0x5BD, 0x5BF])),
+    # Completes assigned Hebrew block characters when combined with legacy scope.
+    "hebrew-extended": "־׀׃ׅׄ׆ׯװױײ׳״",
+    "editorial-punctuation": "‘’“”–—…/[]{}+%=;₪",
     "english-basic": string.ascii_letters + string.digits + ".,:()?!-",
 }
 ROUTES = ("Quick", "Balanced", "Professional")
-IDENT = re.compile(r"[A-Za-z_][A-Za-z_0-9.]{0,62}")
+BIDI_CONTROLS = frozenset(map(chr, [0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)]))
+# Hebrew mark-order and ligation controls remain in shaping input without needing ink.
+PROOF_CONTROLS = BIDI_CONTROLS | frozenset("\u034f\u200c\u200d")
+
 DIRECTIONS = ("A", "B", "C")
 
 
@@ -30,14 +37,6 @@ def exact(row, required, optional=()):
 
 def short(value, maximum=600):
     require(isinstance(value, str) and 0 < len(value.strip()) <= maximum, "INVALID_TEXT")
-    return value
-
-
-def finite(value, lo=-8192, hi=8192):
-    require(
-        type(value) in (int, float) and math.isfinite(value) and lo <= value <= hi,
-        "INVALID_COORDINATE",
-    )
     return value
 
 
@@ -62,6 +61,12 @@ def contract(row):
             "tradition",
             "extra",
             "mark_cases",
+            "vertical_metrics",
+            "qa_profile",
+            "quick_directions",
+            "variable_family",
+            "qa_weights",
+            "qa_exemptions",
             "embedding",
             "license",
             "license_url",
@@ -79,9 +84,21 @@ def contract(row):
         and set(row["modules"]) <= MODULES.keys(),
         "INVALID_SCOPE",
     )
+    if "variable_family" in row:
+        require(isinstance(row["variable_family"], str) and
+                re.fullmatch(r"[\w -]{1,60}", row["variable_family"])
+                and row["variable_family"].casefold() != row["family"].casefold(), "INVALID_VARIABLE_FAMILY")
+    if "quick_directions" in row:
+        require(row["route"] == "Quick" and type(row["quick_directions"]) is int
+                and 1 <= row["quick_directions"] <= 3, "INVALID_QUICK_DIRECTIONS")
     if "biblical" in row["modules"]:
         short(row.get("tradition"))
         require("niqqud" in row["modules"], "BIBLICAL_NEEDS_NIQQUD")
+    if "vertical_metrics" in row:
+        check_metrics(row["vertical_metrics"])
+    if {"qa_profile", "qa_weights", "qa_exemptions"}.intersection(row):
+        from .qa_rubric import validate_rubric
+        validate_rubric(row)
     chars = row["controls"]
     require(
         isinstance(chars, str)
@@ -92,7 +109,7 @@ def contract(row):
     require(isinstance(row["words"], list) and 0 < len(row["words"]) <= 100, "INVALID_WORDS")
     for word in row["words"]:
         short(word, 128)
-    require(any(set(w) <= set(chars + " ") for w in row["words"]), "NEED_CONTROL_WORD")
+    require(any(set(w) & set(chars) and set(w) - PROOF_CONTROLS <= set(chars + " ") for w in row["words"]), "NEED_CONTROL_WORD")
     require(
         isinstance(row["sizes"], list)
         and 0 < len(row["sizes"]) <= 10
@@ -120,7 +137,7 @@ def contract(row):
     require(
         isinstance(row.get("extra", ""), str) and len(row.get("extra", "")) <= 256, "INVALID_EXTRA"
     )
-    require(all(set(w) <= coverage(row) for w in row["words"]), "WORDS_OUTSIDE_SCOPE")
+    require(all(set(w) - PROOF_CONTROLS <= coverage(row) for w in row["words"]), "WORDS_OUTSIDE_SCOPE")
     require(
         type(row.get("embedding", 0)) is int
         and row.get("embedding", 0)
@@ -131,17 +148,22 @@ def contract(row):
         require(
             isinstance(row.get(k, ""), str) and len(row.get(k, "")) <= 16000, "INVALID_METADATA"
         )
-    for case in row.get("mark_cases", []):
+    cases = row.get("mark_cases", [])
+    require(isinstance(cases, list) and len(cases) <= 100, "INVALID_MARK_CASE")
+    for case in cases:
         exact(case, ("word", "mark", "bounds"))
         short(case["word"], 32)
         require(
-            len(case["mark"]) == 1
+            isinstance(case["mark"], str) and len(case["mark"]) == 1
+            and unicodedata.category(case["mark"]).startswith("M")
             and case["mark"] in case["word"]
-            and set(case["word"]) <= coverage(row),
+            and set(case["word"]) - PROOF_CONTROLS <= coverage(row),
             "INVALID_MARK_CASE",
         )
         require(
-            len(case["bounds"]) == 4 and all(finite(n) == n for n in case["bounds"]),
+            isinstance(case["bounds"], list) and len(case["bounds"]) == 4
+            and all(finite(n) == n for n in case["bounds"])
+            and case["bounds"][0] <= case["bounds"][2] and case["bounds"][1] <= case["bounds"][3],
             "INVALID_MARK_CASE",
         )
     require(
@@ -152,7 +174,7 @@ def contract(row):
 
 
 def coverage(c):
-    return set("".join(MODULES[k] for k in c["modules"]) + c.get("extra", ""))
+    return set("".join(MODULES[k] for k in c["modules"]) + c.get("extra", "")) - PROOF_CONTROLS
 
 
 def glyph_name(key):
@@ -160,13 +182,6 @@ def glyph_name(key):
         return key
     require(len(key) == 1 and (key.isprintable() or 0x591 <= ord(key) < 0x600), "INVALID_GLYPH")
     return "space" if key == " " else f"uni{ord(key):04X}"
-
-
-def number(v, tokens, overrides):
-    if isinstance(v, str):
-        require(v.startswith("$") and v[1:] in tokens, "UNKNOWN_TOKEN")
-        v = overrides.get(v[1:], tokens[v[1:]]["value"])
-    return finite(v)
 
 
 def ps_family(name):
@@ -222,7 +237,7 @@ def _new_ufo(family, style, weight, meta):
     info.familyName, info.styleName = family, style
     info.postscriptFontName = ps_family(family) + "-" + style
     info.postscriptFullName = ps_family(family) + " " + style
-    info.unitsPerEm, info.ascender, info.descender = 1000, 820, -280
+    info.unitsPerEm = 1000
     info.openTypeOS2WeightClass = weight
     info.openTypeOS2VendorID = "NONE"
     info.openTypeHeadCreated = "1970/01/01 00:00:00"
@@ -237,7 +252,7 @@ def _new_ufo(family, style, weight, meta):
     return ufo
 
 
-def _draw_glyph(ufo, key, row, rows, tokens):
+def _draw_glyph(ufo, key, row, rows, tokens, defaults):
     from ufoLib2.objects import Anchor
 
     exact(row, ("width", "contours", "origin"), ("anchors", "components", "overrides"))
@@ -247,12 +262,11 @@ def _draw_glyph(ufo, key, row, rows, tokens):
     if len(key) == 1:
         glyph.unicodes = [ord(key)]
     overrides = row.get("overrides", {})
-    for k, v in overrides.items():
-        require(k in tokens and tokens[k]["overridable"], "TOKEN_LOCKED")
-        finite(v, tokens[k]["min"], tokens[k]["max"])
+    require(isinstance(overrides, dict), "INVALID_OVERRIDES")
+    values = token_values(tokens, overrides) if overrides else defaults
 
     def coord(value):
-        return number(value, tokens, overrides)
+        return resolve_coordinate(value, values)
 
     glyph.width = finite(coord(row["width"]), 0, 8192)
     pen = glyph.getPen()
@@ -315,17 +329,12 @@ def materialize(drawing, family, style="Regular", weight=400, meta=None):
         if key in drawing:
             short(drawing[key])
     tokens = drawing.get("tokens", {})
-    for key, spec in tokens.items():
-        require(IDENT.fullmatch(key), "INVALID_TOKEN")
-        exact(spec, ("value", "min", "max", "unit", "source", "overridable"))
-        require(spec["unit"] == "fu" and type(spec["overridable"]) is bool, "INVALID_TOKEN")
-        finite(spec["value"], finite(spec["min"]), finite(spec["max"]))
-        short(spec["source"])
+    defaults = token_values(tokens)
     rows = drawing["glyphs"]
     require(isinstance(rows, dict) and 1 <= len(rows) <= 1024, "INVALID_GLYPHS")
     ufo = _new_ufo(family, style, weight, meta)
     dependencies = {
-        key: _draw_glyph(ufo, key, row, rows, tokens) for key, row in sorted(rows.items())
+        key: _draw_glyph(ufo, key, row, rows, tokens, defaults) for key, row in sorted(rows.items())
     }
     _check_components(dependencies)
     for group, keys in drawing.get("groups", {}).items():
@@ -337,7 +346,8 @@ def materialize(drawing, family, style="Regular", weight=400, meta=None):
     for left, right, value in drawing.get("kerning", []):
         pair = tuple(k if k in ufo.groups else glyph_name(k) for k in (left, right))
         require(all(k in ufo or k in ufo.groups for k in pair), "INVALID_KERNING")
-        ufo.kerning[pair] = finite(value)
+        ufo.kerning[pair] = resolve_coordinate(value, defaults)
+    apply_family_metrics([ufo], meta)
     return ufo
 
 
@@ -349,22 +359,18 @@ def resolved(drawing, key):
 
     def expand(k):
         row = deepcopy(rows[k])
-        values = row.pop("overrides", {})
+        values = token_values(drawing.get("tokens", {}), row.pop("overrides", {}))
 
-        def subst(x):
-            if isinstance(x, list):
-                return [subst(v) for v in x]
-            if isinstance(x, dict):
-                return {a: subst(b) for a, b in x.items()}
-            return (
-                number(x, drawing.get("tokens", {}), values)
-                if isinstance(x, str) and x.startswith("$")
-                else x
-            )
+        def coord(value):
+            return resolve_coordinate(value, values)
 
-        for part in ("width", "contours", "anchors", "components"):
-            if part in row:
-                row[part] = subst(row[part])
+        row["width"] = coord(row["width"])
+        for loop in row["contours"]:
+            loop["segments"] = [[op, *(coord(arg) for arg in args)] for op, *args in loop["segments"]]
+        for anchor, point in row.get("anchors", {}).items():
+            row["anchors"][anchor] = list(map(coord, point))
+        for component in row.get("components", []):
+            component["transform"] = list(map(coord, component["transform"]))
         components = row.get("components", [])
         children = [expand(c["glyph"]) for c in components]
         for comp in components:
@@ -373,7 +379,8 @@ def resolved(drawing, key):
 
     groups = drawing.get("groups", {})
     names = {key, *(group for group, members in groups.items() if key in members)}
-    pairs = [p for p in drawing.get("kerning", []) if names.intersection(p[:2])]
+    defaults = token_values(drawing.get("tokens", {}))
+    pairs = [[l, r, resolve_coordinate(v, defaults)] for l, r, v in drawing.get("kerning", []) if names.intersection((l, r))]
     members = {g: groups[g] for g in groups if g in names or any(g in p[:2] for p in pairs)}
     return [expand(key), members, pairs]
 

@@ -47,7 +47,10 @@ def build_private(db, project, _context, payload):
         artifact = object_put(db, encode(build))
         db.execute("INSERT INTO builds VALUES (?,?)", (cache, artifact))
 
+    same_checks = project.get("compatibility") if project.get("build") == artifact else None
     clear_delivery(project)
+    if same_checks:
+        project["compatibility"] = same_checks
     project.update(build=artifact, stage=PRIVATE)
     return {"build": artifact, "files": build["files"], "cached": bool(row)}, []
 
@@ -77,10 +80,15 @@ def compile_build(db, project):
     }
 
 
-def review_metadata(db, project, _context, payload):
-    exact(payload, ("build", "actor", "evidence"))
+def review_metadata(db, project, context, payload):
+    exact(payload, ("build", "actor", "evidence"), ("advisory_resolution",))
     check_stage(project, PRIVATE, HANDOFF, READY)
     require(payload["build"] == project["build"], "STALE_BUILD")
+    from .review import final_reviews
+    from .toolcheck import verify_professional
+
+    final_reviews(project, context["branch"])
+    verify_professional(db, project, payload.get("advisory_resolution"))
     evidence(payload, "actor", "evidence")
     project.pop("receipt", None)
     project.update(metadata=payload, attestation=None, stage=HANDOFF)
@@ -154,6 +162,8 @@ def package(db, project, _context, payload):
     design_contract = project["contract"]
     exact(payload, ("build", "recipient", "action"))
     check_stage(project, READY)
+    from .toolcheck import verify_professional
+    verify_professional(db, project)
     attestation = project["attestation"]
     require_file_handoff(design_contract, attestation)
     require(all(attestation[k] == v for k, v in payload.items()), "HANDOFF_SCOPE_MISMATCH")

@@ -22,6 +22,13 @@ handoff-*.zip
 *.sqlite3*
 proof-*.html
 impact-*.html
+diagnostic-*.html
+reader-[0-9a-f]*.html
+study-key-*.json
+study-results-*.json
+reader-responses-*.json
+comparison.html
+comparison.png
 sources-*/
 font.zip
 
@@ -34,3 +41,6 @@ font.zip
 *.woff2
 !/ui-fonts/IBMPlexSansHebrew-Regular.woff2
 !/ui-fonts/IBMPlexSansHebrew-Medium.woff2
+
+# Local browser test packages
+node_modules/

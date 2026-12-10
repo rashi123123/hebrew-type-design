@@ -192,3 +192,29 @@ footer pre { white-space: pre-wrap; overflow-wrap: anywhere; font: .8rem/1.6 var
   .sample { font-size: 32pt !important }
   .notes, .target { display: block !important }
 }
+
+.word textarea { min-height: 2.45rem; max-height: 12rem }
+.sample { white-space: pre-wrap; unicode-bidi: plaintext }
+.review-tools { padding: .35rem var(--pad); border-bottom: 1px solid var(--line) }
+.review-tools > div, .parameter-panel { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: end }
+.review-tools[open] > div { padding-block: .55rem }
+.review-tools select, .parameter-panel select { padding: .35rem; background: var(--panel); border: 1px solid var(--line) }
+.review-tools label { max-width: 100% }
+.review-tools select { max-width: min(22rem,100%) }
+.metric-line { stroke: #6c91a0; stroke-width: 1; stroke-dasharray: 4 3 }
+.layout-panel, .parameter-panel { padding-block: .75rem; border-block: 1px solid var(--line) }
+.layout-panel svg, .parameter-panel svg { width: 100%; height: clamp(6rem,14vw,12rem) }
+.layout-panel p, .curve-panel p { font: .8rem/1.5 var(--ui); color: var(--soft); margin-top: .4rem }
+.placed-ink { fill: currentColor }
+.mark-box { fill: none; stroke: #4cb4cc; stroke-width: 1.5 }
+.overlap-box { fill: #f2ae3b; fill-opacity: .55; stroke: #b77102; stroke-width: 1.3 }
+@media print { .review-tools, .layout-panel, .parameter-panel { display: none } }
+
+.layout-panel { overflow-x:auto }
+.layout-panel svg { width:auto; height:auto; max-width:none }
+.ink-witness { fill:#e3465b; stroke:currentColor; stroke-width:1 }
+article:not([data-font-state="loaded"]) .atlas { visibility:hidden }
+#receiptTools { overflow:auto }
+#witness { display:block; max-width:none }
+#receipt { min-height:8rem; font: .8rem/1.4 var(--mono) }
+#diagnosticNotice, .font-status:not(:empty) { color:var(--soft); padding:.45rem; font-size:.88rem }

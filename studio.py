@@ -3,6 +3,7 @@
 import argparse
 import json
 import sqlite3
+import subprocess
 import sys
 from contextlib import closing
 from functools import partial
@@ -11,7 +12,7 @@ from pathlib import Path
 from fontstudio.checks import require, sha
 from fontstudio.handoff import current_receipt, license_bytes
 from fontstudio.intake import brief_rule
-from fontstudio.private_io import read_private
+from fontstudio.private_io import read_private, save_output
 from fontstudio.project_files import (
     export_sources,
     materialize_proof,
@@ -81,6 +82,7 @@ def project_status(db, project, context, include_private=False):
         proof={key: proof[key] for key in ("id", "revision", "branch")} if proof else None,
         locked=project["locked"],
         chosen=project["chosen"],
+        direction_options=sorted(project["directions"]),
         next_actions=actions,
         proposal=project["proposal"],
         build=project["build"],
@@ -116,6 +118,9 @@ def proposal_impact(db, project, folder, include_private):
         if proposal["weight"] == "400"
         else [],
     }
+    if "repair" in proposal:
+        result["reviewed_proof"] = proposal["html"]
+        result["candidate_source"] = proposal["repair"]["candidate_source"]
     if include_private:
         result.update(proposal)
     if "html" in proposal:
@@ -131,6 +136,60 @@ def read_command(args):
         op = args.op
         if op in ("status", "resume"):
             return project_status(db, s, ctx, args.include_private)
+        if op == "design-guide":
+            from fontstudio.knowledge import guide
+            return guide(s["contract"], production=bool(s["masters"]), glyph_filter=getattr(args, "glyphs", ""),
+                         rules=getattr(args, "rule", []), style=getattr(args, "style", None))
+        if op == "repair-plan":
+            from fontstudio.repair import plan
+            require(str(args.weight) in s["masters"], "APPROVE_FIRST")
+            record = plan(s["masters"][str(args.weight)], s["contract"], args.weight)
+            if s.get("last_repair"):
+                last = json.loads(object_get(db, s["last_repair"]))
+                if last["branch"] == ctx["branch"] and record["source"] in (last["source"], last.get("candidate_source")):
+                    record["last_search"] = last
+            return record
+        if op == "diagnostic":
+            from fontstudio.proof import diagnostic_proof
+            drawing = data_arg(args.drawing) if args.drawing else None
+            ident, page, _ = diagnostic_proof(ctx, s, drawing)
+            path = save_output(args.folder, "diagnostic-" + sha(page) + ".html", page)
+            return dict(proof=ident, path=path, revision=ctx["head"], purpose="diagnostic")
+        if op == "reader-study":
+            from fontstudio.reader_study import create
+            drawings = s["directions"]
+            if args.from_revision:
+                previous = snapshot(db, args.from_revision)
+                require("400" in previous["masters"] and "400" in s["masters"], "NEED_REGULAR_MASTERS")
+                drawings = {args.from_revision: previous["masters"]["400"], ctx["head"]: s["masters"]["400"]}
+                require(len(drawings) == 2, "NEED_TWO_REVISIONS")
+            elif s.get("proposal"):
+                proposal = json.loads(object_get(db, s["proposal"]))
+                require(proposal["weight"] == "400", "STUDY_REGULAR_ONLY")
+                drawings = {"Current": s["masters"]["400"], "Candidate": proposal["drawing"]}
+            elif s["masters"]:
+                drawings = {"Regular": s["masters"]["400"]}
+            ident, reader, key = create(ctx, s["contract"], drawings, args.seed)
+            return dict(study=ident, reader=save_output(args.folder, "reader-" + ident + ".html", reader),
+                        administrator_key=save_output(args.folder, "study-key-" + ident + ".json", key))
+        if op == "reader-score":
+            from fontstudio.reader_study import score
+            key = data_arg(args.key)
+            require(key.get("project") == ctx["project"], "FOREIGN_STUDY")
+            result = score(key, data_arg(args.responses))
+            from fontstudio.checks import encode
+            raw = encode(result)
+            return dict(answered=result["answered"], unanswered=result["unanswered"],
+                        path=save_output(args.folder, "study-results-" + sha(raw) + ".json", raw))
+        if op == "compatibility":
+            require(s.get("compatibility"), "RUN_COMPATIBILITY")
+            return json.loads(object_get(db, s["compatibility"]))
+        if op == "review-plan":
+            from fontstudio.review import plan
+            result = plan(s, ctx)
+            if args.include_private:
+                result["observations"] = [r for r in s.get("reviews", []) if r["branch"] == ctx["branch"]]
+            return result
         if op == "recover":
             return recover(db)
         if op == "history":
@@ -195,6 +254,13 @@ def argument_parser():
         "resume",
         "status",
         "history",
+        "review-plan",
+        "compatibility",
+        "design-guide",
+        "repair-plan",
+        "diagnostic",
+        "reader-study",
+        "reader-score",
         "recover",
         "compare",
         "view",
@@ -209,7 +275,21 @@ def argument_parser():
         cmd = commands.add_parser(op)
         cmd.add_argument("folder", type=lambda p: Path(p).absolute())
         cmd.add_argument("--branch", default="main")
-        if op in ("resume", "status", "impact"):
+        if op == "diagnostic":
+            cmd.add_argument("--drawing", type=Path, help="owner-only JSON for an unsaved drawing")
+        if op == "reader-study":
+            cmd.add_argument("--from-revision", help="compare this revision's Regular with the current Regular")
+            cmd.add_argument("--seed", type=int)
+        if op == "reader-score":
+            cmd.add_argument("--key", required=True, type=Path)
+            cmd.add_argument("--responses", required=True, type=Path)
+        if op == "design-guide":
+            cmd.add_argument("--glyphs", default="")
+            cmd.add_argument("--rule", action="append", default=[])
+            cmd.add_argument("--style")
+        if op == "repair-plan":
+            cmd.add_argument("--weight", type=int, default=400)
+        if op in ("resume", "status", "impact", "review-plan"):
             cmd.add_argument(
                 "--include-private",
                 action="store_true",
@@ -237,6 +317,22 @@ def argument_parser():
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["repair"]:
+        # Native compiler calls can outlive a Python polling deadline. A worker owns
+        # the SQLite transaction; a killed, unfinished proposal rolls back.
+        worker = ("import sys; sys.path.insert(0,sys.argv[1]); "
+                  "from studio import run_command; sys.exit(run_command(sys.argv[2:]))")
+        try:
+            return subprocess.run([sys.executable, "-I", "-c", worker, str(Path(__file__).resolve().parent),
+                                   *argv], timeout=120, check=False).returncode
+        except subprocess.TimeoutExpired:
+            print(json.dumps({"ok": False, "code": "REPAIR_TIME_LIMIT"}), file=sys.stderr)
+            return 2
+    return run_command(argv)
+
+
+def run_command(argv):
     args = argument_parser().parse_args(argv)
     try:
         op = args.op
@@ -283,7 +379,7 @@ def main(argv=None):
         if op in ("present", "resume", "status", "review-metadata") and result.get(
             "next_actions"
         ) != ["scope"]:
-            interaction = review_interaction(result["stage"])
+            interaction = review_interaction(result["stage"], result.get("direction_options"))
             if interaction:
                 result["interaction"] = interaction
         ready = op != "doctor" or not args.check or (

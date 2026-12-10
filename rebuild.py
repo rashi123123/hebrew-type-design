@@ -31,13 +31,24 @@ def committed_files(repository, commit):
     root_names = set(git("ls-tree", "--name-only", "-z", commit).split(b"\0"))
     require({b"SKILL.md", b"studio.py", b"ui-fonts"} <= root_names, "USE_STANDALONE_REPOSITORY_ROOT")
     entries = git("ls-tree", "-r", "-z", commit).split(b"\0")[:-1]
+    # Old release commits contain only installable material. New commits carry an
+    # explicit product inventory so CI, benchmarks and developer fixtures stay separate.
+    allowed = None
+    if b"kit-files.txt" in root_names:
+        names = git("show", commit + ":kit-files.txt").decode("utf-8").splitlines()
+        allowed = set(names)
+        require(len(allowed) == len(names) and 0 < len(names) <= 100, "INVALID_KIT_INVENTORY")
     files = {}
     for entry in entries:
         header, path = entry.split(b"\t", 1)
+        name = path.decode("utf-8")
+        if allowed is not None and name not in allowed:
+            continue
         mode, kind, oid = header.split()
         require(mode == b"100644" and kind == b"blob", "UNEXPECTED_TREE_ENTRY")
-        files[path.decode("utf-8")] = git("cat-file", "blob", oid.decode("ascii"))
+        files[name] = git("cat-file", "blob", oid.decode("ascii"))
     require({"SKILL.md", "studio.py", "ui-fonts/OFL.txt"} <= files.keys(), "USE_STANDALONE_REPOSITORY_ROOT")
+    require(allowed is None or set(files) == allowed, "MISSING_KIT_MEMBER")
     return files
 
 

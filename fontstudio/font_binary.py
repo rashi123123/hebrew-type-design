@@ -2,7 +2,8 @@
 
 import io
 
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables.ttProgram import Program
 from ufo2ft import compileOTF, compileTTF
 from ufo2ft.featureWriters import (
     GdefFeatureWriter,
@@ -42,9 +43,20 @@ def static_basename(weight, weights):
     return "Font" if len(weights) == 1 else f"Font-{weight}"
 
 
+def configure_scan_conversion(font):
+    """Set monochrome scan conversion for our unhinted TrueType exports."""
+    if "glyf" in font and "prep" not in font and "fpgm" not in font:
+        program = Program()
+        program.fromAssembly(["PUSHW[ ] 511", "SCANCTRL[ ]", "PUSHB[ ] 4", "SCANTYPE[ ]"])
+        font["prep"] = newTable("prep")
+        font["prep"].program = program
+        font["maxp"].maxStackElements = max(font["maxp"].maxStackElements, 1)
+
+
 def static_formats(ufo, basename):
     """Generate the same three output formats for drawn and interpolated weights."""
     ttf = compileTTF(ufo, **OPTIONS)
+    configure_scan_conversion(ttf)
     return {
         basename + ".ttf": binary(ttf),
         basename + ".woff2": binary(ttf, "woff2"),

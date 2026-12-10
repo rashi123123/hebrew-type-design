@@ -42,11 +42,13 @@
               "numbers-punctuation",
               "niqqud",
               "biblical",
+              "hebrew-extended",
+              "editorial-punctuation",
               "english-basic"
             ]
           },
           "minItems": 1,
-          "maxItems": 5
+          "maxItems": 7
         },
         "words": {
           "type": "array",
@@ -62,6 +64,13 @@
           "type": "string",
           "minLength": 6,
           "maxLength": 8
+        },
+        "variable_family": {"type": "string", "minLength": 1, "maxLength": 60},
+        "quick_directions": {
+          "description": "Quick exploration count. Omitted preserves three revised directions.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
         },
         "route": {
           "enum": [
@@ -159,6 +168,119 @@
         "notices": {
           "type": "string",
           "maxLength": 16000
+        },
+        "qa_exemptions": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": [
+              "rule",
+              "scope",
+              "reason"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "rule": {
+                "enum": [
+                  "OVERHANG",
+                  "TIGHT_PAIR",
+                  "INK_BALANCE",
+                  "STROKE_OUTLIER",
+                  "NARROW_WHITE",
+                  "SIMILAR_CONTROL_PAIR",
+                  "MARK_BOX_OVERLAP"
+                ]
+              },
+              "scope": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            }
+          }
+        },
+        "qa_profile": {
+          "enum": [
+            "book",
+            "screen",
+            "branding",
+            "signage",
+            "headline",
+            "religious"
+          ]
+        },
+        "qa_weights": {
+          "type": "object",
+          "properties": {
+            "distinction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "stroke": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "counter": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "balance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "spacing": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "marks": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "readability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          "additionalProperties": false
+        },
+        "vertical_metrics": {
+          "type": "object",
+          "properties": {
+            "ascender": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8192
+            },
+            "descender": {
+              "type": "integer",
+              "minimum": -8192,
+              "maximum": 0
+            },
+            "line_gap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            }
+          },
+          "required": [
+            "ascender",
+            "descender",
+            "line_gap"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -173,6 +295,9 @@
         "route",
         "weights"
       ],
+      "dependentSchemas": {
+        "quick_directions": {"properties": {"route": {"const": "Quick"}}}
+      },
       "additionalProperties": false
     },
     "feedback": {
@@ -231,7 +356,14 @@
                 "enum": [
                   "spacing",
                   "width",
-                  "terminal_roundness"
+                  "terminal_roundness",
+                  "stroke",
+                  "contrast",
+                  "counter",
+                  "overshoot",
+                  "kerning",
+                  "mark_clearance",
+                  "distinction"
                 ]
               },
               "intent": {
@@ -257,6 +389,36 @@
         "request_id": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "size_px": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 512
+            },
+            "weight": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "kerning": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "text",
+            "size_px",
+            "weight",
+            "kerning"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -490,6 +652,34 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 600
+        },
+        "evidence_class": {
+          "enum": [
+            "measurement",
+            "heuristic",
+            "visual_assessment",
+            "human_judgment"
+          ]
+        },
+        "evidence": {
+          "type": "object"
+        },
+        "glyphs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "category": {
+          "enum": [
+            "distinction",
+            "stroke",
+            "counter",
+            "balance",
+            "spacing",
+            "marks",
+            "readability"
+          ]
         }
       },
       "required": [
@@ -504,6 +694,148 @@
         "proof_ref"
       ],
       "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "director",
+            "typographer",
+            "designer",
+            "spacing",
+            "opentype",
+            "critic",
+            "qa"
+          ]
+        },
+        "execution": {
+          "enum": [
+            "single_agent",
+            "separate_agent",
+            "human"
+          ]
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "direction": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "Regular"
+          ]
+        },
+        "proof": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "artifact": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "word": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "size_px": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 256
+        },
+        "glyphs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "observation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "severity": {
+          "enum": [
+            "block",
+            "warning",
+            "recommendation",
+            "info"
+          ]
+        },
+        "remediation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "render_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "designer_run": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "reviewer_run": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "role",
+        "execution",
+        "reviewer",
+        "direction",
+        "proof",
+        "artifact",
+        "word",
+        "size_px",
+        "glyphs",
+        "observation",
+        "severity",
+        "remediation",
+        "render_evidence"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "execution": {
+            "const": "separate_agent"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "designer_run",
+          "reviewer_run"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "designer_run"
+              ]
+            },
+            {
+              "required": [
+                "reviewer_run"
+              ]
+            }
+          ]
+        }
+      }
     }
   },
   "oneOf": [
@@ -524,6 +856,9 @@
     },
     {
       "$ref": "#/$defs/finding"
+    },
+    {
+      "$ref": "#/$defs/review"
     }
   ]
 }

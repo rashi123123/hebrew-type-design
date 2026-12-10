@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 from .checks import require, sha
 from .drawing import materialize
+from .metrics import apply_family_metrics
 from .handoff import saved_package
 from .private_io import private_directory, read_private, save_output, snapshot_ufo
 from .state import object_get, snapshot, start
@@ -91,9 +92,14 @@ def write_editable_sources(project, directory):
     document.addAxisDescriptor(
         name="Weight", tag="wght", minimum=min(weights), maximum=max(weights), default=400
     )
-    for value, drawing in project["masters"].items():
+    fonts = {
+        value: materialize(drawing, contract["family"], "Weight" + value, int(value), contract)
+        for value, drawing in project["masters"].items()
+    }
+    if fonts:
+        apply_family_metrics(fonts.values(), contract)
+    for value, font in fonts.items():
         name = "Weight" + value
-        font = materialize(drawing, contract["family"], name, int(value), contract)
         filename = name + ".ufo"
         font.save(directory / filename)
         document.addSourceDescriptor(filename=filename, name=name, location={"Weight": int(value)})

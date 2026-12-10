@@ -26,7 +26,7 @@ python studio.py resume PROJECT
 }
 ```
 
-`core-he` כולל את האותיות העבריות והסופיות. לפי הבריף אפשר להוסיף `numbers-punctuation`,‏ `niqqud`,‏ `biblical` או `english-basic`, ותווים מפורשים ב־`extra`. ל־`biblical` צרפו גם `niqqud`, תיאור מסורת ב־`tradition` ומקרי הגהה ב־`mark_cases` עם מילה, סימן ותחום המיקום המצופה ביחידות גופן. לפחות מילה אחת צריכה להיכתב באותיות הבקרה לבדן.
+`core-he` כולל את האותיות העבריות והסופיות. לפי הבריף אפשר להוסיף `numbers-punctuation`,‏ `niqqud`,‏ `biblical` או `english-basic`, ואפשר להפעיל גם `hebrew-extended` לסימנים עבריים נוספים ו־`editorial-punctuation` לפיסוק עריכתי. אפשר לבקש תווים מפורשים ב־`extra`. ל־`biblical` צרפו גם `niqqud`, תיאור מסורת ב־`tradition` ומקרי הגהה ב־`mark_cases` עם מילה, סימן ותחום המיקום המצופה ביחידות גופן. לפחות מילה אחת צריכה להיכתב באותיות הבקרה לבדן.
 
 למסירת קבצים הגדירו בחוזה את `license` ואת `embedding` במפורש. לשינוי היקף של פרויקט קיים, `scope` שומר את ההיסטוריה ומתחיל סבב עיצוב חדש. [שדות החוזה](../contracts.schema.json) · [מסירת קבצים](handoff.md)
 
@@ -69,7 +69,7 @@ python studio.py sketch PROJECT --project PROJECT_ID --branch main --head HEAD -
 | שלב | פעולה |
 | --- | --- |
 | סקיצה ותיקון | הריצו `view PROJECT --direction A --round 1` על הסבב הראשון. שמרו סקיצה מתוקנת לכל כיוון. לצפייה בשינוי בקשו את הסבב המתוקן עם `--before-after`. |
-| הצגת שלושה כיוונים | הריצו `present` עם גוף ריק ופתחו את `primary_review`. הפקודה `view PROJECT` מחזירה נתיב להגהה של אותה גרסה. הציגו את הקישור ובקשו בחירה אנושית. |
+| הצגת הכיוונים שנקבעו בבריף | הריצו `present` עם גוף ריק ופתחו את `primary_review`. הפקודה `view PROJECT` מחזירה נתיב להגהה של אותה גרסה. הציגו את הקישור ובקשו בחירה אנושית. |
 | משוב ובחירה | העבירו משוב שהועתק מההגהה ל־`feedback` עם `request_id` שבמשוב. ב־`choose` רשמו `proof`,‏ `direction`,‏ `actor`,‏ `evidence` ו־`decision`. ב־`keep` אפשר לציין גליפים לשימור. אם מבקשים סבב חדש, שלחו `reopen` עם `proof`,‏ `mode: new-set` ו־`note`. |
 | אישור העידון | שמרו סקיצה מעודנת של הכיוון שנבחר והריצו שוב `present`. רק אחרי אישור מפורש העבירו ל־`approve` את `proof`,‏ `actor`,‏ `evidence` ו־`decision`. לפתיחת גליפים נעולים השתמשו ב־`reopen` עם `mode: refine`, הפניה להגהה, הערה ו־`unlock`. |
 
@@ -87,3 +87,7 @@ python studio.py sketch PROJECT --project PROJECT_ID --branch main --head HEAD -
 - `history` מציגה ענפים וגרסאות. `branch` מקבלת `name` וגרסת מוצא אופציונלית ב־`from`. לפתיחת ענף קיים הריצו `resume PROJECT --branch NAME`.
 - `compare PROJECT FIRST SECOND` מציגה אילו גליפים בכל מאסטר השתנו בין הגרסאות. `merge` מקבלת גרסת מוצא ב־`from`, משקל, גליפים ונימוק, ומכינה הצעה לבחינה ב־`impact`.
 - `recover PROJECT` בודקת את שלמות הרשומות. למעבר מפרויקט מהפורמט הקודם הריצו `migrate NEW_PROJECT --from-project ORIGINAL --consent --input contract.json`. שמרו את הבקשה והבריף המקוריים בחוזה. התיעוד המיובא מסומן `legacy_unverified`, והבחירה והאישור מתבצעים מחדש. `font_guard.py` נשאר זמין לפקודות הקליטה מהגרסה הקודמת.
+
+## בדיקות ועבודה עם מבקרים
+
+הפקודה `design-guide PROJECT` מציגה תרגיל לכל אות בקרה ואת המילים הפרטיות המתאימות. `review-plan PROJECT` מחזירה תפקידים ומזהי הגהות. `review` שומרת תצפית בהגהה, `check-tools` מפעילה בדיקות מקומיות על בנייה מסוימת ו־`compatibility PROJECT` מציגה את תוצאותיהן. [דוגמה מלאה ומסלולי העבודה](engineering/review.md) · [מערכת הפרמטרים](design/parameters.md)
